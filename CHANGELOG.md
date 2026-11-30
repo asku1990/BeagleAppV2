@@ -14,6 +14,8 @@ This project uses a user-facing changelog format.
 
 ### Added
 
+- Admins can list and add kennel names from the dog management page.
+
 ### Changed
 
 ### Fixed

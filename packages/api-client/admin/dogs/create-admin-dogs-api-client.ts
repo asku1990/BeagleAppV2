@@ -3,6 +3,7 @@ import { createRequest } from "@api-client/core/request";
 import { getAdminDogProfile } from "@api-client/admin/dogs/get-admin-dog-profile";
 import { listAdminDogColorOptions as listAdminDogColorOptionsRequest } from "@api-client/admin/dogs/list-admin-dog-color-options";
 import { listAdminDogDiseases as listAdminDogDiseasesRequest } from "@api-client/admin/dogs/list-admin-dog-diseases";
+import { listAdminDogKennels as listAdminDogKennelsRequest } from "@api-client/admin/dogs/list-admin-dog-kennels";
 import {
   applyFinnishKennelClubImport,
   previewFinnishKennelClubImport,
@@ -26,6 +27,9 @@ export function createAdminDogsApiClient(options: ClientOptions = {}) {
 
     listAdminDogDiseases(input: AdminDogDiseaseBrowseRequest = {}) {
       return listAdminDogDiseasesRequest(request, input);
+    },
+    listAdminDogKennels() {
+      return listAdminDogKennelsRequest(request);
     },
     previewFinnishKennelClubImport(file: File) {
       return previewFinnishKennelClubImport(request, file);

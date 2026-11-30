@@ -1,6 +1,7 @@
 export {
   createAdminDog,
   createAdminDogDisease,
+  createAdminDogKennel,
   deleteAdminDogDisease,
   calculateAdminDogInbreeding,
   getAdminDogProfile,
@@ -11,6 +12,7 @@ export {
   deleteAdminUser,
   listAdminBreederOptions,
   listAdminDogDiseases,
+  listAdminDogKennels,
   listAdminDogColorOptions,
   listAdminDogParentOptions,
   listAdminDogs,

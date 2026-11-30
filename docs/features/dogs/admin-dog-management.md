@@ -31,6 +31,16 @@ Developer notes for the admin dog management flow.
 6. `DogFormModal` delegates large form areas to private `internal/*` sections while keeping controlled form values in the parent flow.
 7. Create/update/delete actions call admin dog mutation hooks, then rely on existing query invalidation behavior from those hooks.
 
+## Kennels
+
+The Kennels link opens `/admin/dogs/kennels`, which lists every stored kennel
+name in the active language's alphabetical order, ignoring surrounding
+whitespace. Admins can add a name; the
+app trims surrounding whitespace, preserves spelling, and uses the registry
+importer's case-insensitive match to prevent duplicates. Admin creates share
+a transaction lock. Writers that bypass this path are subject only to the
+database's existing unique constraint on the stored spelling.
+
 ## Status-aware create and edit
 
 - The existing form supports `NORMAL` and `REFERENCE_ONLY` identities in create

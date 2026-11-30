@@ -178,7 +178,12 @@ export function AdminDogsPageClient() {
         <h1 className="text-2xl font-semibold tracking-tight">
           {t("admin.dogs.title")}
         </h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/admin/dogs/kennels">
+              {t("admin.dogs.kennels.title")}
+            </Link>
+          </Button>
           <Button asChild variant="outline">
             <Link href="/admin/dogs/import">
               {t("admin.dogs.import.button")}
