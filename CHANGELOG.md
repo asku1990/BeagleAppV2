@@ -20,6 +20,12 @@ This project uses a user-facing changelog format.
 
 ### Removed
 
+## [1.2.0] - 2026-11-30
+
+### Added
+
+- Ylläpitäjät voivat tarkastella kennelnimiä ja lisätä rekisterituonnista puuttuvia kennelnimiä koirien hallintasivun kautta.
+
 ## [1.1.0] - 2026-11-30
 
 ### Added
