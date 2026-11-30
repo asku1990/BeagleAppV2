@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { createAdminDogsApiClient } from "@beagle/api-client";
 import type {
@@ -11,6 +12,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/sonner";
 import { useI18n } from "@/hooks/i18n";
 
 const client = createAdminDogsApiClient();
@@ -86,37 +88,65 @@ export function AdminDogImportPageClient() {
     setFilter("ALL");
     setSearch("");
   }
+  function showError(message: string) {
+    setError(message);
+    toast.error(message);
+  }
   async function review() {
     if (!file || busy) return;
     setBusy(true);
     setError(null);
-    const response = await client.previewFinnishKennelClubImport(file);
-    setBusy(false);
-    if (!response.ok) return setError(response.error);
-    setPreview(response.data);
-    setStep("review");
+    try {
+      const response = await client.previewFinnishKennelClubImport(file);
+      if (!response.ok) return showError(response.error);
+      setPreview(response.data);
+      setStep("review");
+      if (response.data.issues.some((issue) => issue.severity === "BLOCKER")) {
+        toast.error(t("admin.dogs.import.review.validationBlocked"));
+      } else if (
+        response.data.issues.some((issue) => issue.severity === "WARNING")
+      ) {
+        toast.warning(t("admin.dogs.import.review.validationWarnings"));
+      } else {
+        toast.success(t("admin.dogs.import.review.validationReady"));
+      }
+    } catch {
+      showError(t("admin.dogs.import.upload.error"));
+    } finally {
+      setBusy(false);
+    }
   }
   async function apply() {
     if (!file || !preview?.applyAllowed || busy) return;
     setBusy(true);
-    const response = await client.applyFinnishKennelClubImport(
-      file,
-      preview.previewDigest,
-      preview.sourceFileSha256,
-    );
-    setBusy(false);
-    if (!response.ok) {
-      setError(response.error);
-      setStep("review");
-      return;
+    setError(null);
+    try {
+      const response = await client.applyFinnishKennelClubImport(
+        file,
+        preview.previewDigest,
+        preview.sourceFileSha256,
+      );
+      if (!response.ok) {
+        showError(response.error);
+        setStep("review");
+        return;
+      }
+      if (!response.data.success) {
+        setError(response.data.issues.map((issue) => issue.message).join(" "));
+        toast.error(t("admin.dogs.import.confirm.blocked"));
+        setStep("review");
+        return;
+      }
+      setResult(response.data);
+      setStep("complete");
+      toast.success(t("admin.dogs.import.complete.summary"));
+    } catch {
+      showError(t("admin.dogs.import.confirm.error"));
+      setPreview(null);
+      setStep("upload");
+    } finally {
+      setBusy(false);
     }
-    if (!response.data.success) {
-      setError(response.data.issues.map((issue) => issue.message).join(" "));
-      setStep("review");
-      return;
-    }
-    setResult(response.data);
-    setStep("complete");
   }
   const filteredRows = useMemo(() => {
     if (!preview) return [];
@@ -449,7 +479,11 @@ export function AdminDogImportPageClient() {
                     {t("admin.dogs.import.confirm.noClearing")}
                   </p>
                   <div className="flex gap-2">
-                    <Button variant="outline" onClick={() => setStep("review")}>
+                    <Button
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => setStep("review")}
+                    >
                       {t("admin.dogs.import.confirm.back")}
                     </Button>
                     <Button
@@ -461,8 +495,25 @@ export function AdminDogImportPageClient() {
                   </div>
                 </div>
               ) : null}
+              <div role="status">
+                {busy ? (
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <Loader2
+                      aria-hidden="true"
+                      className="size-4 motion-safe:animate-spin"
+                    />
+                    {t(
+                      step === "upload"
+                        ? "admin.dogs.import.upload.checking"
+                        : "admin.dogs.import.confirm.importing",
+                    )}
+                  </p>
+                ) : null}
+              </div>
               {error ? (
-                <p className="text-sm text-destructive">{error}</p>
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
               ) : null}
             </>
           )}

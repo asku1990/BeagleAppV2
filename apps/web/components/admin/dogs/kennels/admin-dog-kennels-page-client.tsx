@@ -4,6 +4,7 @@ import { useMemo, useState, type SubmitEvent } from "react";
 import { ListingSectionShell } from "@/components/listing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/sonner";
 import { useI18n } from "@/hooks/i18n";
 import {
   getKennelCreateError,
@@ -31,9 +32,16 @@ export function AdminDogKennelsPageClient() {
     );
   }, [items, locale]);
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    create.mutate({ name }, { onSuccess: () => setName("") });
+    if (list.isPending || create.isPending) return;
+    try {
+      await create.mutateAsync({ name });
+      setName("");
+      toast.success(t("admin.dogs.kennels.create.success"));
+    } catch (error) {
+      toast.error(t(getKennelCreateError(error).key));
+    }
   }
 
   return (

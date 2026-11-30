@@ -40,9 +40,17 @@ export const fiAdminDogsImportMessages = {
   "admin.dogs.import.upload.guidance":
     "Valitse .xlsx-tiedosto. Pakolliset sarakkeet: rekisterinumero, nimi, sukupuoli ja syntymäaika.",
   "admin.dogs.import.upload.review": "Tarkista tiedosto",
+  "admin.dogs.import.upload.checking": "Tiedostoa tarkistetaan. Odota hetki.",
+  "admin.dogs.import.upload.error":
+    "Tiedoston tarkistaminen epäonnistui. Yritä uudelleen.",
   "admin.dogs.import.selected": "Valittu tiedosto",
   "admin.dogs.import.replace": "Vaihda tiedosto",
   "admin.dogs.import.review.title": "Tarkista tuonti",
+  "admin.dogs.import.review.validationBlocked":
+    "Tarkistuksessa löytyi tuonnin estäviä virheitä.",
+  "admin.dogs.import.review.validationWarnings":
+    "Tiedosto tarkistettu. Katso varoitukset ennen tuontia.",
+  "admin.dogs.import.review.validationReady": "Tiedosto tarkistettu.",
   "admin.dogs.import.review.rows": "Lähderivit",
   "admin.dogs.import.review.create": "Uudet",
   "admin.dogs.import.review.update": "Päivitykset",
@@ -73,6 +81,12 @@ export const fiAdminDogsImportMessages = {
     "Tyhjät lähdearvot eivät poista tallennettuja tietoja.",
   "admin.dogs.import.confirm.back": "Palaa tarkistukseen",
   "admin.dogs.import.confirm.apply": "Tuo rekisteritiedot",
+  "admin.dogs.import.confirm.blocked":
+    "Tuonti estyi. Katso tarkemmat tiedot tarkistusnäkymästä.",
+  "admin.dogs.import.confirm.importing":
+    "Rekisteritietoja tuodaan. Odota hetki.",
+  "admin.dogs.import.confirm.error":
+    "Tuonnin tulosta ei voitu varmistaa. Tarkista tiedosto uudelleen ennen uutta tuontia.",
   "admin.dogs.import.complete.title": "Tuonti valmis",
   "admin.dogs.import.complete.summary": "Tuonti onnistui.",
   "admin.dogs.import.complete.created": "Luodut",
@@ -133,9 +147,17 @@ export const svAdminDogsImportMessages = {
   "admin.dogs.import.upload.guidance":
     "Välj en .xlsx-fil. Obligatoriska kolumner: registreringsnummer, namn, kön och födelsedatum.",
   "admin.dogs.import.upload.review": "Granska fil",
+  "admin.dogs.import.upload.checking": "Filen granskas. Vänta en stund.",
+  "admin.dogs.import.upload.error":
+    "Det gick inte att granska filen. Försök igen.",
   "admin.dogs.import.selected": "Vald fil",
   "admin.dogs.import.replace": "Byt fil",
   "admin.dogs.import.review.title": "Granska importen",
+  "admin.dogs.import.review.validationBlocked":
+    "Granskningen hittade fel som stoppar importen.",
+  "admin.dogs.import.review.validationWarnings":
+    "Filen har granskats. Läs varningarna innan du importerar.",
+  "admin.dogs.import.review.validationReady": "Filen har granskats.",
   "admin.dogs.import.review.rows": "Källrader",
   "admin.dogs.import.review.create": "Nya",
   "admin.dogs.import.review.update": "Uppdateringar",
@@ -166,6 +188,12 @@ export const svAdminDogsImportMessages = {
     "Tomma källvärden raderar inte sparade uppgifter.",
   "admin.dogs.import.confirm.back": "Tillbaka till granskning",
   "admin.dogs.import.confirm.apply": "Importera registreringsuppgifter",
+  "admin.dogs.import.confirm.blocked":
+    "Importen stoppades. Se detaljerna i granskningsvyn.",
+  "admin.dogs.import.confirm.importing":
+    "Registreringsuppgifterna importeras. Vänta en stund.",
+  "admin.dogs.import.confirm.error":
+    "Importresultatet kunde inte bekräftas. Granska filen igen innan du gör en ny import.",
   "admin.dogs.import.complete.title": "Import klar",
   "admin.dogs.import.complete.summary": "Importen lyckades.",
   "admin.dogs.import.complete.created": "Skapade",
