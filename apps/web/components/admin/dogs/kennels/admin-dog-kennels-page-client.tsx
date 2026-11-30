@@ -5,37 +5,24 @@ import { ListingSectionShell } from "@/components/listing";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useI18n } from "@/hooks/i18n";
-import type { MessageKey } from "@/lib/i18n/messages";
+import {
+  getKennelCreateError,
+  getKennelListErrorKey,
+} from "@/lib/admin/dogs/kennels";
 import {
   useAdminDogKennelsQuery,
   useCreateAdminDogKennelMutation,
 } from "@/queries/admin/dogs/kennels";
 
-const accessErrorKeys: Record<string, MessageKey | undefined> = {
-  UNAUTHENTICATED: "admin.dogs.kennels.error.signIn",
-  FORBIDDEN: "admin.dogs.kennels.error.forbidden",
-};
-
-const createErrorKeys: Record<string, MessageKey | undefined> = {
-  ...accessErrorKeys,
-  INVALID_KENNEL_NAME: "admin.dogs.kennels.error.name",
-  KENNEL_ALREADY_EXISTS: "admin.dogs.kennels.error.duplicate",
-};
-
-function getErrorCode(error: unknown): string {
-  return error instanceof Error &&
-    "errorCode" in error &&
-    typeof error.errorCode === "string"
-    ? error.errorCode
-    : "";
-}
-
 export function AdminDogKennelsPageClient() {
   const { t, locale } = useI18n();
   const [name, setName] = useState("");
-  const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
   const list = useAdminDogKennelsQuery();
   const create = useCreateAdminDogKennelMutation();
+  const createError = create.isError
+    ? getKennelCreateError(create.error)
+    : null;
+  const hasNameError = createError?.kind === "field";
   const items = list.data?.items;
   const sortedItems = useMemo(() => {
     const collator = new Intl.Collator(locale === "sv" ? "sv-SE" : "fi-FI");
@@ -44,18 +31,9 @@ export function AdminDogKennelsPageClient() {
     );
   }, [items, locale]);
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrorKey(null);
-    try {
-      await create.mutateAsync({ name });
-      setName("");
-    } catch (error) {
-      setErrorKey(
-        createErrorKeys[getErrorCode(error)] ??
-          "admin.dogs.kennels.error.create",
-      );
-    }
+    create.mutate({ name }, { onSuccess: () => setName("") });
   }
 
   return (
@@ -73,16 +51,16 @@ export function AdminDogKennelsPageClient() {
           value={name}
           onChange={(event) => setName(event.target.value)}
           disabled={create.isPending}
-          aria-invalid={errorKey !== null}
-          aria-describedby={errorKey ? "kennel-name-error" : undefined}
+          aria-invalid={hasNameError}
+          aria-describedby={hasNameError ? "kennel-name-error" : undefined}
         />
-        {errorKey ? (
+        {createError ? (
           <p
-            id="kennel-name-error"
+            id={hasNameError ? "kennel-name-error" : undefined}
             role="alert"
             className="text-sm text-destructive"
           >
-            {t(errorKey)}
+            {t(createError.key)}
           </p>
         ) : null}
         <Button type="submit" disabled={list.isPending || create.isPending}>
@@ -94,10 +72,7 @@ export function AdminDogKennelsPageClient() {
         {list.isPending ? <p>{t("admin.dogs.kennels.loading")}</p> : null}
         {list.isError ? (
           <p role="alert" className="text-destructive">
-            {t(
-              accessErrorKeys[getErrorCode(list.error)] ??
-                "admin.dogs.kennels.error.list",
-            )}
+            {t(getKennelListErrorKey(list.error))}
           </p>
         ) : null}
         {list.isSuccess && sortedItems.length === 0 ? (

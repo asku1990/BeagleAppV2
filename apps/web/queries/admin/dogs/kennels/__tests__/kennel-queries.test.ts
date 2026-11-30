@@ -1,6 +1,7 @@
 import type { CreateAdminDogKennelRequest } from "@beagle/contracts";
 import { createAdminDogKennelAction } from "@/app/actions/admin/dogs/kennels";
 import { beforeEach, expect, it, vi } from "vitest";
+import { adminDogBreederOptionsQueryKeyRoot } from "@/queries/admin/dogs/manage/query-keys";
 import { useAdminDogKennelsQuery, useCreateAdminDogKennelMutation } from "..";
 import { adminDogKennelsQueryKey } from "../query-keys";
 
@@ -56,7 +57,7 @@ it("loads the kennel list and preserves API error codes", async () => {
   await expect(queryFn()).rejects.toMatchObject({ errorCode: "FORBIDDEN" });
 });
 
-it("invalidates the kennel list after the create action succeeds", async () => {
+it("invalidates the kennel list and breeder searches on success", async () => {
   const input = { name: "  Mäntylä  " };
   vi.mocked(createAdminDogKennelAction).mockResolvedValueOnce({
     data: row,
@@ -68,8 +69,12 @@ it("invalidates the kennel list after the create action succeeds", async () => {
   await expect(mutationFn(input)).resolves.toEqual(row);
   expect(createAdminDogKennelAction).toHaveBeenCalledWith(input);
   await onSuccess();
-  expect(mocks.invalidateQueries).toHaveBeenCalledExactlyOnceWith({
+  expect(mocks.invalidateQueries).toHaveBeenCalledTimes(2);
+  expect(mocks.invalidateQueries).toHaveBeenCalledWith({
     queryKey: adminDogKennelsQueryKey,
+  });
+  expect(mocks.invalidateQueries).toHaveBeenCalledWith({
+    queryKey: adminDogBreederOptionsQueryKeyRoot,
   });
 });
 

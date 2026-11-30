@@ -3,6 +3,7 @@
 import type { CreateAdminDogKennelRequest } from "@beagle/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createAdminDogKennelAction } from "@/app/actions/admin/dogs/kennels";
+import { adminDogBreederOptionsQueryKeyRoot } from "@/queries/admin/dogs/manage/query-keys";
 import { AdminMutationError } from "@/queries/admin/mutation-error";
 import { adminDogKennelsQueryKey } from "./query-keys";
 
@@ -21,9 +22,12 @@ export function useCreateAdminDogKennelMutation() {
       return result.data;
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: adminDogKennelsQueryKey,
-      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: adminDogKennelsQueryKey }),
+        queryClient.invalidateQueries({
+          queryKey: adminDogBreederOptionsQueryKeyRoot,
+        }),
+      ]);
     },
   });
 }

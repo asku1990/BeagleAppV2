@@ -37,8 +37,9 @@ The Kennels link opens `/admin/dogs/kennels`, which lists every stored kennel
 name in the active language's alphabetical order, ignoring surrounding
 whitespace. Admins can add a name once the initial list has loaded; the
 app trims surrounding whitespace, preserves spelling, and uses the registry
-importer's case-insensitive match to prevent duplicates. Admin creates share
-a transaction lock. Writers that bypass this path are subject only to the
+importer's case-insensitive match to prevent duplicates. Adding a name refreshes
+the kennel list and invalidates cached breeder searches in the dog editor.
+Admin creates share a transaction lock. Writers that bypass this path are subject only to the
 database's existing unique constraint on the stored spelling.
 
 ## Status-aware create and edit
