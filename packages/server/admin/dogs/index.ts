@@ -12,5 +12,6 @@ export { getAdminDogProfile } from "./profile";
 export { listAdminDogDiseases } from "./diseases/list-dog-diseases";
 export { createAdminDogDisease } from "./diseases/create-dog-disease";
 export { deleteAdminDogDisease } from "./diseases/delete-dog-disease";
+export { createAdminDogKennel, listAdminDogKennels } from "./kennels";
 export { calculateAdminVirtualPairing } from "./virtual-pairing";
 export { searchAdminVirtualPairing } from "./virtual-pairing";

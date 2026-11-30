@@ -26,6 +26,15 @@ Use this format for new entries:
 
 ## Entries
 
+## 2026-11-30 - Move shared kennel matching to dog core
+
+- Area: Admin kennel creation and dog registry import.
+- Issue: Both features use `findDogImportBreeders` from the importer directory.
+- Impact: Kennel creation depends on an internal file owned by another feature.
+- Suggested fix: Move the single matcher to `packages/db/admin/dogs/core/` and update both callers without changing normalization.
+- Trigger to revisit: Next change to kennel matching or a new caller.
+- Ticket: Unassigned follow-up.
+
 ## 2026-09-21 - Centralize public trial PDF eligibility for detail DTOs
 
 - Area: Public trial detail PDF actions.

@@ -11,6 +11,10 @@ import {
   svAdminDogsDiseasesMessages,
 } from "./diseases";
 import { fiAdminDogsImportMessages, svAdminDogsImportMessages } from "./import";
+import {
+  fiAdminDogsKennelsMessages,
+  svAdminDogsKennelsMessages,
+} from "./kennels";
 
 export const fiAdminDogsMessages = {
   ...fiAdminDogsCommonMessages,
@@ -20,6 +24,7 @@ export const fiAdminDogsMessages = {
   ...fiAdminDogsVirtualPairingMessages,
   ...fiAdminDogsDiseasesMessages,
   ...fiAdminDogsImportMessages,
+  ...fiAdminDogsKennelsMessages,
 } as const;
 
 export const svAdminDogsMessages = {
@@ -30,4 +35,5 @@ export const svAdminDogsMessages = {
   ...svAdminDogsVirtualPairingMessages,
   ...svAdminDogsDiseasesMessages,
   ...svAdminDogsImportMessages,
+  ...svAdminDogsKennelsMessages,
 } as const;
