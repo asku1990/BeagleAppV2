@@ -85,7 +85,7 @@ export function AdminDogKennelsPageClient() {
             {t(errorKey)}
           </p>
         ) : null}
-        <Button type="submit" disabled={create.isPending}>
+        <Button type="submit" disabled={list.isPending || create.isPending}>
           {t("admin.dogs.kennels.add")}
         </Button>
       </form>
