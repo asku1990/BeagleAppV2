@@ -18,9 +18,13 @@ This project uses a user-facing changelog format.
 
 ### Fixed
 
-- Koirien rekisterituonti näyttää, kun tiedostoa tarkistetaan tai tietoja tuodaan. Rekisterituonti ja kennelnimen lisääminen ilmoittavat tuloksesta ponnahdusilmoituksella.
-
 ### Removed
+
+## [1.2.1] - 2026-11-30
+
+### Fixed
+
+- Koirien rekisterituonti näyttää, kun tiedostoa tarkistetaan tai tietoja tuodaan. Rekisterituonti ja kennelnimen lisääminen ilmoittavat tuloksesta ponnahdusilmoituksella.
 
 ## [1.2.0] - 2026-11-30
 
