@@ -20,6 +20,12 @@ This project uses a user-facing changelog format.
 
 ### Removed
 
+## [1.1.0] - 2026-11-30
+
+### Added
+
+- Ylläpitäjät voivat tuoda Suomen Kennelliiton beaglejen rekisteritiedot Excel-tiedostosta. Esikatselu näyttää uudet koirat, päivitykset ja tuonnin estävät virheet ennen vahvistusta.
+
 ## [1.0.0] - 2026-11-26
 
 ### Added
