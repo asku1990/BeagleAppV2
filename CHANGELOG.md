@@ -14,13 +14,17 @@ This project uses a user-facing changelog format.
 
 ### Added
 
-- Admins can list and add kennel names from the dog management page.
-
 ### Changed
 
 ### Fixed
 
 ### Removed
+
+## [1.2.0] - 2026-11-30
+
+### Added
+
+- Ylläpitäjät voivat tarkastella kennelnimiä ja lisätä rekisterituonnista puuttuvia kennelnimiä koirien hallintasivun kautta.
 
 ## [1.1.0] - 2026-11-30
 
