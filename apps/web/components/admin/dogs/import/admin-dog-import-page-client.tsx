@@ -142,7 +142,8 @@ export function AdminDogImportPageClient() {
       toast.success(t("admin.dogs.import.complete.summary"));
     } catch {
       showError(t("admin.dogs.import.confirm.error"));
-      setStep("review");
+      setPreview(null);
+      setStep("upload");
     } finally {
       setBusy(false);
     }

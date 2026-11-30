@@ -32,19 +32,16 @@ export function AdminDogKennelsPageClient() {
     );
   }, [items, locale]);
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (list.isPending || create.isPending) return;
-    create.mutate(
-      { name },
-      {
-        onSuccess: () => {
-          setName("");
-          toast.success(t("admin.dogs.kennels.create.success"));
-        },
-        onError: (error) => toast.error(t(getKennelCreateError(error).key)),
-      },
-    );
+    try {
+      await create.mutateAsync({ name });
+      setName("");
+      toast.success(t("admin.dogs.kennels.create.success"));
+    } catch (error) {
+      toast.error(t(getKennelCreateError(error).key));
+    }
   }
 
   return (

@@ -42,7 +42,8 @@ Admins can import Finnish Kennel Club Beagle registrations at
    The page shows a status while the import runs, followed by a success or
    error toast. Apply rechecks the reviewed plan inside the audited
    transaction before writing, including on retries. If the preview is
-   stale, review it again.
+   stale, review it again. If the app cannot confirm the import outcome,
+   it keeps the selected workbook and requires a fresh check before retrying.
 4. Preview the same workbook again to verify the result. If no changes remain,
    review shows **Ei tuotavia muutoksia** and disables confirmation. A direct
    Apply request for a current, empty plan also returns without writing.
