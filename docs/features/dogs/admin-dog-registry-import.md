@@ -19,9 +19,11 @@ Admins can import Finnish Kennel Club Beagle registrations at
 
 ## Review and apply
 
-1. Upload the workbook and review the preview. It does not write to the
-   database. The review classifies the rows as new, updated, unchanged, or
-   blocked and shows how many reference-only parents are planned.
+1. Upload the workbook and review the preview. The page shows a status while
+   the workbook is being checked and summarizes the outcome in a toast.
+   The preview does not write to the database. The review classifies the
+   rows as new, updated, unchanged, or blocked and shows how many
+   reference-only parents are planned.
 2. Review the list directly: new dogs show their full imported details, and
    updates show which fields will be filled or replaced, including
    parent and breeder links. The update count is dogs, not fields. Filling a
@@ -37,11 +39,16 @@ Admins can import Finnish Kennel Club Beagle registrations at
    separately by registration and role and do not count as source rows.
    Only unblocked source rows contribute to the planned parent count.
 3. Select **Jatka vahvistukseen** and confirm to apply the reviewed changes.
-   Apply rechecks the reviewed plan inside the audited transaction before
-   writing, including on retries. If the preview is stale, review it again.
+   The page shows a status while the import runs, followed by a success or
+   error toast. Apply rechecks the reviewed plan inside the audited
+   transaction before writing, including on retries. If the preview is
+   stale, review it again.
 4. Preview the same workbook again to verify the result. If no changes remain,
    review shows **Ei tuotavia muutoksia** and disables confirmation. A direct
    Apply request for a current, empty plan also returns without writing.
+
+When adding a missing kennel name on the **Kennelnimet** page, the form
+reports success or failure in a toast.
 
 ## What gets written
 
