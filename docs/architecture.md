@@ -45,6 +45,22 @@ prefer Server Actions for mutations and other write flows.
   is a stronger HTTP/API reason to expose them as route handlers.
 - Keep business logic in `packages/server` regardless of transport choice.
 
+## Server Logging
+
+- Use the shared [Pino logger](../packages/server/core/logger.ts) in server actions
+  and use-cases. Replace adjacent `console.*` calls in files you touch.
+- Use `withLogContext` to identify the emitting `layer` and `useCase`, `action`,
+  or `route`. Carry the request ID across layers when available.
+- When a server-side check rejects a write and the client response doesn't
+  identify the cause, log the reason at the layer that knows it. Log once for
+  the final outcome, after any retries. Use `warn` for expected rejections and
+  `error` for unexpected failures; the HTTP status alone doesn't set the level.
+- For these rejections, include `event`, `status`, the client-facing `code`, a
+  stable `reason` that identifies the failing check, and `durationMs`.
+- Validate and normalize user-supplied values before logging them. Log input
+  validation warnings or failures before calling downstream code. Keep
+  credentials, request bodies, and raw workbook rows out of runtime logs.
+
 ## Date and time storage
 
 Classify fields by domain meaning rather than using one database type everywhere.

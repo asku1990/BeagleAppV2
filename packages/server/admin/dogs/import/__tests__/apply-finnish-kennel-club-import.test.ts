@@ -12,7 +12,15 @@ const { parseMock, loadStateMock, evaluateMock, writeMock } = vi.hoisted(
     writeMock: vi.fn(),
   }),
 );
+const { warnMock, errorMock, withLogContextMock } = vi.hoisted(() => ({
+  warnMock: vi.fn(),
+  errorMock: vi.fn(),
+  withLogContextMock: vi.fn(),
+}));
 
+vi.mock("@server/core/logger", () => ({
+  withLogContext: withLogContextMock,
+}));
 vi.mock(
   "../internal/sources/finnish-kennel-club/parse-finnish-kennel-club-workbook",
   () => ({ parseFinnishKennelClubWorkbook: parseMock }),
@@ -89,6 +97,7 @@ function evaluation(overrides: Record<string, unknown> = {}) {
 describe("applyFinnishKennelClubDogImport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    withLogContextMock.mockReturnValue({ warn: warnMock, error: errorMock });
     parseMock.mockReturnValue(parsed);
     loadStateMock.mockResolvedValue(state);
     evaluateMock.mockReturnValue(evaluation());
@@ -135,7 +144,28 @@ describe("applyFinnishKennelClubDogImport", () => {
     const result = await apply({ previewDigest: "old" });
     expect(result.body).toMatchObject({ code: "PREVIEW_STALE" });
     expect(writeMock).not.toHaveBeenCalled();
+    expect(withLogContextMock).toHaveBeenCalledWith({
+      layer: "service",
+      useCase: "admin-dogs.applyFinnishKennelClubDogImport",
+      requestId: audit.requestId,
+    });
+    expectStaleWarning("preview_changed_before_transaction");
   });
+
+  function expectStaleWarning(reason: string) {
+    expect(warnMock).toHaveBeenCalledTimes(1);
+    expect(warnMock).toHaveBeenCalledWith(
+      {
+        event: "rejected",
+        status: 409,
+        code: "PREVIEW_STALE",
+        reason,
+        durationMs: expect.any(Number),
+      },
+      "Finnish dog import rejected",
+    );
+    expect(errorMock).not.toHaveBeenCalled();
+  }
 
   it("returns 413 for archive expansion limits before loading or writing state", async () => {
     parseMock.mockRejectedValueOnce(new WorkbookArchiveLimitError());
@@ -244,16 +274,27 @@ describe("applyFinnishKennelClubDogImport", () => {
       [],
     );
     expect(write).not.toHaveBeenCalled();
+    expectStaleWarning("preview_changed_in_transaction");
   });
 
-  it("returns the expected stale error from a write", async () => {
-    writeMock.mockRejectedValue(new Error("DOG_IMPORT_STALE"));
-    const result = await apply();
-    expect(result).toMatchObject({
-      status: 409,
-      body: { ok: false, code: "PREVIEW_STALE" },
-    });
-  });
+  it.each([
+    ["write_precondition_failed", new Error("DOG_IMPORT_STALE"), 1],
+    ["unique_constraint_conflict", { code: "P2002" }, 1],
+    ["serialization_conflict", { code: "P2034" }, 3],
+    ["transaction_timeout", new Error("Transaction already expired"), 1],
+  ] as const)(
+    "logs %s once after rejecting the write",
+    async (reason, error, attempts) => {
+      writeMock.mockRejectedValue(error);
+
+      expect(await apply()).toMatchObject({
+        status: 409,
+        body: { ok: false, code: "PREVIEW_STALE" },
+      });
+      expect(writeMock).toHaveBeenCalledTimes(attempts);
+      expectStaleWarning(reason);
+    },
+  );
 
   it("returns an unexpected write error", async () => {
     writeMock.mockRejectedValue(new Error("database unavailable"));
@@ -262,5 +303,15 @@ describe("applyFinnishKennelClubDogImport", () => {
       status: 500,
       body: { ok: false, code: "IMPORT_WRITE_FAILED" },
     });
+    expect(warnMock).not.toHaveBeenCalled();
+    expect(errorMock).toHaveBeenCalledWith(
+      {
+        event: "exception",
+        status: 500,
+        code: "IMPORT_WRITE_FAILED",
+        durationMs: expect.any(Number),
+      },
+      "Finnish dog import write failed",
+    );
   });
 });

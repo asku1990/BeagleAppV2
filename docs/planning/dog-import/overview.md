@@ -809,6 +809,11 @@ Phase one provenance is intentionally limited:
 - Audit events explain actual field mutations for the audit-retention period.
 - Structured logs may include filename, workbook hash, aggregate counts, and
   issue-code counts, but never raw rows or workbook contents.
+- Apply logs one warning per `PREVIEW_STALE` response under
+  `admin-dogs.applyFinnishKennelClubDogImport`. Use `reason` to distinguish a
+  preview change before or inside the transaction, a write precondition failure,
+  a uniqueness or serialization conflict, and a transaction timeout. See
+  [Server Logging](../../architecture.md#server-logging) for the shared fields.
 - The uploaded workbook is buffered only for the current preview/apply request
   and discarded afterward. It is not temporarily or durably stored by the
   application.
