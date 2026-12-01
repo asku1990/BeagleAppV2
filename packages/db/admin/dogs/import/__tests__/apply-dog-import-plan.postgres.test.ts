@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
-import { applyDogImportPlanDb } from "../apply-dog-import-plan";
+import {
+  applyDogImportPlanDb,
+  type DogImportWritePhase,
+} from "../apply-dog-import-plan";
 import type { DogImportWritePlanDb } from "../types";
 
 // Opt in with an isolated, migrated test database; never use the app URL.
@@ -25,14 +28,14 @@ describe.skipIf(!db)("dog import writes in PostgreSQL", () => {
     const dam = `${requestId}-dam`;
     const creates = Array.from({ length: 501 }, (_, i) => ({
       registrationNo: `${requestId}-${i}`,
-      name: i === 500 ? "Dog 0" : `Dog ${i}`,
+      name: i === 1 ? "Dog 0" : `Dog ${i}`,
       sex: "FEMALE" as const,
       birthDate: null,
-      registeredOn: i === 500 ? "2025-02-01" : "2025-01-01",
+      registeredOn: i === 1 ? "2025-02-01" : "2025-01-01",
       breederId: null,
       originTypeText: null,
       originCountryText: null,
-      tailText: i === 500 ? "second" : null,
+      tailText: i === 1 ? "second" : null,
       colorCode: null,
       sireRegistrationNo: sire,
       damRegistrationNo: dam,
@@ -56,31 +59,48 @@ describe.skipIf(!db)("dog import writes in PostgreSQL", () => {
       requestId,
       registrations,
       plan,
-      apply: () =>
-        applyDogImportPlanDb(registrations, [], { requestId }, () => plan),
+      apply: (onPhase?: (phase: DogImportWritePhase) => void) =>
+        applyDogImportPlanDb(
+          registrations,
+          [],
+          { requestId },
+          () => plan,
+          onPhase,
+        ),
     };
   }
 
-  it("preserves registrations, parent links and audits across batch boundaries", async () => {
+  it("keeps same-name dogs in the same batch and preserves their registrations", async () => {
     const { apply, registrations, requestId } = fixture();
-    expect(await apply()).toEqual({
+    const phases: DogImportWritePhase[] = [];
+    expect(await apply((phase) => phases.push(phase))).toEqual({
       createdCount: 501,
       referenceCount: 2,
       updatedCount: 0,
     });
+    expect(phases.filter((phase) => phase === "writeDogs")).toHaveLength(2);
+    expect(
+      phases.filter((phase) => phase === "writeRegistrations"),
+    ).toHaveLength(2);
     const rows = await db!.dogRegistration.findMany({
       where: { registrationNo: { in: registrations } },
       include: { dog: true },
     });
-    const dogs = new Map(rows.map((row) => [row.registrationNo, row.dog]));
-    const sire = dogs.get(`${requestId}-sire`)!;
-    const dam = dogs.get(`${requestId}-dam`)!;
+    const byRegistration = new Map(
+      rows.map((row) => [row.registrationNo, row]),
+    );
+    const sire = byRegistration.get(`${requestId}-sire`)!.dog;
+    const dam = byRegistration.get(`${requestId}-dam`)!.dog;
     expect(sire.status).toBe("REFERENCE_ONLY");
     expect(dam.status).toBe("REFERENCE_ONLY");
     for (const [i, registration] of registrations.slice(0, 501).entries()) {
-      expect(dogs.get(registration)).toMatchObject({
-        name: i === 500 ? "Dog 0" : `Dog ${i}`,
-        tailText: i === 500 ? "second" : null,
+      const row = byRegistration.get(registration)!;
+      expect(row.registeredOn?.toISOString().slice(0, 10)).toBe(
+        i === 1 ? "2025-02-01" : "2025-01-01",
+      );
+      expect(row.dog).toMatchObject({
+        name: i === 1 ? "Dog 0" : `Dog ${i}`,
+        tailText: i === 1 ? "second" : null,
         sireId: sire.id,
         damId: dam.id,
       });

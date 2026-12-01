@@ -785,8 +785,9 @@ preview current state again. Applying the same workbook after a successful
 import should preview as unchanged rather than duplicate dogs.
 
 Apply batches new dogs and registrations (up to 500 per batch) within the
-same audited transaction. Dogs in a batch have distinct names so returned
-Prisma-generated IDs can be matched without relying on row order. Parent
+same audited transaction. The writer generates a UUID for each new dog or
+reference parent and uses it to link the dog to its registration number. Names
+do not affect matching or batching. Existing dog IDs are preserved. Parent
 links for new dogs are updated in batches after all parent IDs are known.
 Existing dog updates and historical links retain their individual guards.
 
