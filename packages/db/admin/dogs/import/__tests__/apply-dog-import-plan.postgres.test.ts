@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 import {
   applyDogImportPlanDb,
   type DogImportWritePhase,
@@ -24,6 +24,13 @@ describe.skipIf(!db)("dog import writes in PostgreSQL", () => {
 
   function fixture() {
     const requestId = randomUUID();
+    const audit = {
+      requestId,
+      actorUserId: randomUUID(),
+      actorSessionId: randomUUID(),
+      source: "WEB" as const,
+      intent: "IMPORT_FINNISH_DOG_REGISTRATIONS",
+    };
     const sire = `${requestId}-sire`;
     const dam = `${requestId}-dam`;
     const creates = Array.from({ length: 501 }, (_, i) => ({
@@ -56,6 +63,7 @@ describe.skipIf(!db)("dog import writes in PostgreSQL", () => {
       dam,
     ];
     return {
+      audit,
       requestId,
       registrations,
       plan,
@@ -63,15 +71,19 @@ describe.skipIf(!db)("dog import writes in PostgreSQL", () => {
         applyDogImportPlanDb(
           registrations,
           [],
-          { requestId },
-          () => plan,
+          audit,
+          (state) => {
+            if (state.dogs.length > 0)
+              throw new Error("DOG_IMPORT_PREVIEW_CHANGED");
+            return plan;
+          },
           onPhase,
         ),
     };
   }
 
   it("keeps same-name dogs in the same batch and preserves their registrations", async () => {
-    const { apply, registrations, requestId } = fixture();
+    const { apply, audit, registrations, requestId } = fixture();
     const phases: DogImportWritePhase[] = [];
     expect(await apply((phase) => phases.push(phase))).toEqual({
       createdCount: 501,
@@ -106,9 +118,18 @@ describe.skipIf(!db)("dog import writes in PostgreSQL", () => {
       });
     }
     // Each new dog and registration is audited, plus each parent-link update.
-    expect(await db!.auditEvent.count({ where: { requestId } })).toBe(
-      rows.length * 2 + 501,
-    );
+    const events = await db!.auditEvent.findMany({
+      where: { requestId },
+      select: {
+        requestId: true,
+        actorUserId: true,
+        actorSessionId: true,
+        source: true,
+        intent: true,
+      },
+    });
+    expect(events).toHaveLength(rows.length * 2 + 501);
+    for (const event of events) expect(event).toEqual(audit);
   });
 
   it("rolls back earlier batches and audit rows on a late link failure", async () => {
@@ -128,10 +149,23 @@ describe.skipIf(!db)("dog import writes in PostgreSQL", () => {
   });
 
   it("commits at most one overlapping write plan", async () => {
-    const { apply } = fixture();
+    const { apply, registrations } = fixture();
     const results = await Promise.allSettled([apply(), apply()]);
     expect(
       results.filter((result) => result.status === "fulfilled"),
     ).toHaveLength(1);
+    const rejected = results.find((result) => result.status === "rejected");
+    expect(rejected?.reason).toSatisfy(
+      (error: unknown) =>
+        (error instanceof Error &&
+          error.message === "DOG_IMPORT_PREVIEW_CHANGED") ||
+        (error instanceof Prisma.PrismaClientKnownRequestError &&
+          ["P2002", "P2034"].includes(error.code)),
+    );
+    expect(
+      await db!.dogRegistration.count({
+        where: { registrationNo: { in: registrations } },
+      }),
+    ).toBe(registrations.length);
   });
 });

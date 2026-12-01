@@ -25,11 +25,20 @@ import { DOG_IMPORT_POLICY_VERSION } from "./internal/policy/dog-import-policy";
 
 const MAX_SERIALIZABLE_RETRIES = 2;
 
-const isSerializableTransactionError = (error: unknown) =>
-  typeof error === "object" &&
-  error !== null &&
-  "code" in error &&
-  (error as { code?: unknown }).code === "P2034";
+function isSerializableTransactionError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+
+  const { code, meta } = error as {
+    code?: unknown;
+    meta?: { driverAdapterError?: { cause?: { originalCode?: unknown } } };
+  };
+  // Prisma wraps errors from raw SQL as P2010 and keeps the SQLSTATE in the adapter cause.
+  return (
+    code === "P2034" ||
+    (code === "P2010" &&
+      meta?.driverAdapterError?.cause?.originalCode === "40001")
+  );
+}
 
 function getWriteRejectionReason(error: unknown) {
   if (error instanceof Error) {

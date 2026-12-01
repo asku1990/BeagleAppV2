@@ -42,6 +42,15 @@ const admin = {
 const bytes = Buffer.from("file");
 const hash = createHash("sha256").update(bytes).digest("hex");
 const audit = { actorUserId: "admin-1", requestId: "request-1" };
+const serializableQueryError = { code: "P2034" };
+const rawSerializableQueryError = {
+  code: "P2010",
+  meta: {
+    driverAdapterError: {
+      cause: { kind: "TransactionWriteConflict", originalCode: "40001" },
+    },
+  },
+};
 const row = {
   registrationNo: "FI12345/24",
   sireRegistrationNo: null,
@@ -237,55 +246,57 @@ describe("applyFinnishKennelClubDogImport", () => {
     );
   });
 
-  it("revalidates the reviewed plan on a serializable retry before writing", async () => {
-    evaluateMock
-      .mockReturnValueOnce(evaluation())
-      .mockReturnValueOnce(evaluation())
-      .mockReturnValueOnce(evaluation({ previewDigest: "changed" }));
-    const firstSnapshot = { ...state };
-    const retrySnapshot = { ...state };
-    const write = vi.fn();
-    type Verify = (snapshot: DogImportStateDb) => DogImportWritePlanDb;
-    writeMock
-      .mockImplementationOnce(
-        async (_registrations, _kennels, _audit, verify: Verify) => {
-          expect(verify(firstSnapshot)).toEqual(plan);
-          throw Object.assign(new Error("Serialization conflict"), {
-            code: "P2034",
-          });
-        },
-      )
-      .mockImplementationOnce(
-        async (_registrations, _kennels, _audit, verify: Verify) => {
-          const verified = verify(retrySnapshot);
-          return write(verified);
-        },
-      );
+  it.each([serializableQueryError, rawSerializableQueryError])(
+    "revalidates the reviewed plan after a $code serialization conflict",
+    async (conflict) => {
+      evaluateMock
+        .mockReturnValueOnce(evaluation())
+        .mockReturnValueOnce(evaluation())
+        .mockReturnValueOnce(evaluation({ previewDigest: "changed" }));
+      const firstSnapshot = { ...state };
+      const retrySnapshot = { ...state };
+      const write = vi.fn();
+      type Verify = (snapshot: DogImportStateDb) => DogImportWritePlanDb;
+      writeMock
+        .mockImplementationOnce(
+          async (_registrations, _kennels, _audit, verify: Verify) => {
+            expect(verify(firstSnapshot)).toEqual(plan);
+            throw Object.assign(new Error("Serialization conflict"), conflict);
+          },
+        )
+        .mockImplementationOnce(
+          async (_registrations, _kennels, _audit, verify: Verify) => {
+            const verified = verify(retrySnapshot);
+            return write(verified);
+          },
+        );
 
-    expect(await apply()).toMatchObject({
-      status: 409,
-      body: { code: "PREVIEW_STALE" },
-    });
-    expect(evaluateMock).toHaveBeenNthCalledWith(
-      2,
-      parsed.rows,
-      firstSnapshot,
-      [],
-    );
-    expect(evaluateMock).toHaveBeenNthCalledWith(
-      3,
-      parsed.rows,
-      retrySnapshot,
-      [],
-    );
-    expect(write).not.toHaveBeenCalled();
-    expectStaleWarning("preview_changed_in_transaction");
-  });
+      expect(await apply()).toMatchObject({
+        status: 409,
+        body: { code: "PREVIEW_STALE" },
+      });
+      expect(evaluateMock).toHaveBeenNthCalledWith(
+        2,
+        parsed.rows,
+        firstSnapshot,
+        [],
+      );
+      expect(evaluateMock).toHaveBeenNthCalledWith(
+        3,
+        parsed.rows,
+        retrySnapshot,
+        [],
+      );
+      expect(write).not.toHaveBeenCalled();
+      expectStaleWarning("preview_changed_in_transaction");
+    },
+  );
 
   it.each([
     ["write_precondition_failed", new Error("DOG_IMPORT_STALE"), 1],
     ["unique_constraint_conflict", { code: "P2002" }, 1],
-    ["serialization_conflict", { code: "P2034" }, 3],
+    ["serialization_conflict", serializableQueryError, 3],
+    ["serialization_conflict", rawSerializableQueryError, 3],
     ["transaction_timeout", new Error("Transaction already expired"), 1],
   ] as const)(
     "logs %s once after rejecting the write",
