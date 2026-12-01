@@ -784,6 +784,16 @@ The other is rejected as stale or by the serializable/unique guard and must
 preview current state again. Applying the same workbook after a successful
 import should preview as unchanged rather than duplicate dogs.
 
+Apply batches new dogs and registrations (up to 500 per batch) within the
+same audited transaction. Dogs in a batch have distinct names so returned
+Prisma-generated IDs can be matched without relying on row order. Parent
+links for new dogs are updated in batches after all parent IDs are known.
+Existing dog updates and historical links retain their individual guards.
+
+The PostgreSQL regression tests in `packages/db/admin/dogs/import/__tests__/`
+use `DOG_IMPORT_TEST_DATABASE_URL` and are skipped when it is unset. Use a
+disposable, migrated database: the success and concurrency tests commit rows.
+
 ## Audit and provenance decision
 
 ### Mutation audit

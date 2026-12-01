@@ -16,6 +16,8 @@ This project uses a user-facing changelog format.
 
 ### Changed
 
+- Koirien rekisterituonti tallentaa uudet koirat, rekisteröinnit ja vanhempien linkit erissä vähentääkseen suurten tuontien aikakatkaisuja.
+
 ### Fixed
 
 ### Removed

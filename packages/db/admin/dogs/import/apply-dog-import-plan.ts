@@ -5,6 +5,8 @@ import {
 } from "@db/core/audit-context";
 import type { DogImportStateDb, DogImportWritePlanDb } from "./types";
 import { loadDogImportStateDb } from "./load-dog-import-state";
+import { createDogImportRecords } from "./create-dog-import-records";
+import { Prisma } from "@prisma/client";
 
 const date = (value: string | null | undefined) =>
   value ? new Date(`${value}T00:00:00.000Z`) : null;
@@ -39,53 +41,7 @@ export async function applyDogImportPlanDb(
       const ids = new Map(
         state.dogs.map(({ registrationNo, id }) => [registrationNo, id]),
       );
-      for (const create of plan.creates) {
-        onPhase?.("writeDogs");
-        const dog = await tx.dog.create({
-          data: {
-            status: "NORMAL",
-            name: create.name,
-            sex: create.sex,
-            birthDate: date(create.birthDate),
-            breederId: create.breederId,
-            originTypeText: create.originTypeText,
-            originCountryText: create.originCountryText,
-            tailText: create.tailText,
-            colorCode: create.colorCode,
-          },
-        });
-        onPhase?.("writeRegistrations");
-        const registration = await tx.dogRegistration.create({
-          data: {
-            dogId: dog.id,
-            registrationNo: create.registrationNo,
-            registeredOn: date(create.registeredOn),
-            source: "FINNISH_KENNEL_CLUB",
-          },
-        });
-        if (registration.dogId !== dog.id) throw new Error("DOG_IMPORT_STALE");
-        ids.set(normalizeRegistrationNo(registration.registrationNo), dog.id);
-      }
-      for (const reference of plan.references) {
-        onPhase?.("writeDogs");
-        const dog = await tx.dog.create({
-          data: {
-            status: "REFERENCE_ONLY",
-            name: reference.registrationNo,
-            sex: reference.sex,
-          },
-        });
-        onPhase?.("writeRegistrations");
-        const registration = await tx.dogRegistration.create({
-          data: {
-            dogId: dog.id,
-            registrationNo: reference.registrationNo,
-            source: "FINNISH_KENNEL_CLUB",
-          },
-        });
-        if (registration.dogId !== dog.id) throw new Error("DOG_IMPORT_STALE");
-        ids.set(normalizeRegistrationNo(registration.registrationNo), dog.id);
-      }
+      await createDogImportRecords(tx, plan, ids, onPhase);
       const resolveParent = (registrationNo: string) => {
         const id = ids.get(normalizeRegistrationNo(registrationNo));
         if (!id) throw new Error("DOG_IMPORT_STALE");
@@ -120,14 +76,22 @@ export async function applyDogImportPlanDb(
         }
       }
       onPhase?.("linkParents");
-      for (const create of plan.creates)
-        await tx.dog.update({
-          where: { id: resolveParent(create.registrationNo) },
-          data: {
-            sireId: resolveParent(create.sireRegistrationNo),
-            damId: resolveParent(create.damRegistrationNo),
-          },
-        });
+      for (let offset = 0; offset < plan.creates.length; offset += 500) {
+        const links = plan.creates.slice(offset, offset + 500).map(
+          (create) =>
+            Prisma.sql`(${resolveParent(create.registrationNo)}::text,
+                      ${resolveParent(create.sireRegistrationNo)}::text,
+                      ${resolveParent(create.damRegistrationNo)}::text)`,
+        );
+        const count = await tx.$executeRaw`
+          UPDATE "Dog" AS dog
+          SET "sireId" = links.sire, "damId" = links.dam,
+              "updatedAt" = clock_timestamp() AT TIME ZONE 'UTC'
+          FROM (VALUES ${Prisma.join(links)}) AS links(id, sire, dam)
+          WHERE dog.id = links.id
+        `;
+        if (count !== links.length) throw new Error("DOG_IMPORT_STALE");
+      }
       onPhase?.("linkHistoricalEntries");
       for (const links of plan.historicalLinks) {
         const dogId = ids.get(normalizeRegistrationNo(links.registrationNo));
