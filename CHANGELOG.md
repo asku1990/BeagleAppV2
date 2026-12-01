@@ -16,13 +16,19 @@ This project uses a user-facing changelog format.
 
 ### Changed
 
-- Koirien rekisterituonti tallentaa uudet koirat, rekisteröinnit ja vanhempien linkit erissä vähentääkseen suurten tuontien aikakatkaisuja.
+### Fixed
+
+### Removed
+
+## [1.2.2] - 2026-12-01
+
+### Changed
+
+- Koirien rekisterituonti tallentaa uudet koirat, rekisteröinnit ja vanhempien linkit erissä vähentääkseen suuriin importteihin kuuluvaa aikaa.
 
 ### Fixed
 
 - Koirien rekisterituonti yrittää tallennusta uudelleen myös silloin, kun vanhempien linkitys keskeytyy samanaikaisen tietokantamuutoksen vuoksi.
-
-### Removed
 
 ## [1.2.1] - 2026-11-30
 

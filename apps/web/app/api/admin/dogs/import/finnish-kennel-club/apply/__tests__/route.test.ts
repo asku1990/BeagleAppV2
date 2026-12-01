@@ -96,4 +96,38 @@ describe("Finnish Kennel Club dog import apply route", () => {
       data: { imported: 1 },
     });
   });
+
+  it.each(["bad request id", "x".repeat(129)])(
+    "replaces an invalid request ID with a generated ID",
+    async (requestId) => {
+      currentUserMock.mockResolvedValue(user);
+      applyMock.mockResolvedValue({
+        status: 200,
+        body: { ok: true, data: {} },
+      });
+      const incoming = requestWithForm();
+      incoming.headers.set("x-request-id", requestId);
+
+      await (await import("../route")).POST(incoming);
+
+      const forwarded = applyMock.mock.calls[0][0].audit.requestId;
+      expect(forwarded).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      );
+    },
+  );
+
+  it("trims and forwards a valid request ID unchanged", async () => {
+    currentUserMock.mockResolvedValue(user);
+    applyMock.mockResolvedValue({
+      status: 200,
+      body: { ok: true, data: {} },
+    });
+    const incoming = requestWithForm();
+    incoming.headers.set("x-request-id", "  request-2  ");
+
+    await (await import("../route")).POST(incoming);
+
+    expect(applyMock.mock.calls[0][0].audit.requestId).toBe("request-2");
+  });
 });
