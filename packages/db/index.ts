@@ -19,6 +19,7 @@ export {
 export { DOG_REGISTRY_IMPORT_TX_CONFIG } from "./core/interactive-write-transaction";
 export { loadDogImportStateDb } from "./admin/dogs/import/load-dog-import-state";
 export { applyDogImportPlanDb } from "./admin/dogs/import/apply-dog-import-plan";
+export type { DogImportWritePhase } from "./admin/dogs/import/apply-dog-import-plan";
 export type {
   DogImportStateDb,
   DogImportWritePlanDb,

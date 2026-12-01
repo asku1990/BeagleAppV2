@@ -97,7 +97,11 @@ function evaluation(overrides: Record<string, unknown> = {}) {
 describe("applyFinnishKennelClubDogImport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    withLogContextMock.mockReturnValue({ warn: warnMock, error: errorMock });
+    withLogContextMock.mockReturnValue({
+      info: vi.fn(),
+      warn: warnMock,
+      error: errorMock,
+    });
     parseMock.mockReturnValue(parsed);
     loadStateMock.mockResolvedValue(state);
     evaluateMock.mockReturnValue(evaluation());
@@ -155,13 +159,13 @@ describe("applyFinnishKennelClubDogImport", () => {
   function expectStaleWarning(reason: string) {
     expect(warnMock).toHaveBeenCalledTimes(1);
     expect(warnMock).toHaveBeenCalledWith(
-      {
+      expect.objectContaining({
         event: "rejected",
         status: 409,
         code: "PREVIEW_STALE",
         reason,
         durationMs: expect.any(Number),
-      },
+      }),
       "Finnish dog import rejected",
     );
     expect(errorMock).not.toHaveBeenCalled();
@@ -228,6 +232,7 @@ describe("applyFinnishKennelClubDogImport", () => {
       [row.registrationNo],
       [undefined],
       { ...audit, source: "WEB", intent: "IMPORT_FINNISH_DOG_REGISTRATIONS" },
+      expect.any(Function),
       expect.any(Function),
     );
   });
@@ -296,6 +301,36 @@ describe("applyFinnishKennelClubDogImport", () => {
     },
   );
 
+  it("includes the interrupted phase in the timeout warning", async () => {
+    writeMock.mockImplementationOnce(
+      (_regs, _kennels, _audit, _verify, enter) => {
+        enter("reloadState");
+        enter("writeDogs");
+        enter("writeRegistrations");
+        throw new Error("Transaction already expired");
+      },
+    );
+    await apply();
+    expect(warnMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reason: "transaction_timeout",
+        attempts: [
+          {
+            attempt: 1,
+            lastPhase: "writeRegistrations",
+            phaseMs: {
+              acquireTransaction: expect.any(Number),
+              reloadState: expect.any(Number),
+              writeDogs: expect.any(Number),
+              writeRegistrations: expect.any(Number),
+            },
+          },
+        ],
+      }),
+      "Finnish dog import rejected",
+    );
+  });
+
   it("returns an unexpected write error", async () => {
     writeMock.mockRejectedValue(new Error("database unavailable"));
     const result = await apply();
@@ -305,12 +340,12 @@ describe("applyFinnishKennelClubDogImport", () => {
     });
     expect(warnMock).not.toHaveBeenCalled();
     expect(errorMock).toHaveBeenCalledWith(
-      {
+      expect.objectContaining({
         event: "exception",
         status: 500,
         code: "IMPORT_WRITE_FAILED",
         durationMs: expect.any(Number),
-      },
+      }),
       "Finnish dog import write failed",
     );
   });

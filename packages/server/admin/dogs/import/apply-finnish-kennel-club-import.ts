@@ -17,6 +17,10 @@ import { isPrismaTransactionTimeoutError } from "@server/core/prisma-transaction
 import { parseFinnishKennelClubWorkbook } from "./internal/sources/finnish-kennel-club/parse-finnish-kennel-club-workbook";
 import { WorkbookArchiveLimitError } from "./internal/sources/finnish-kennel-club/read-bounded-workbook-archive";
 import { evaluateDogImportRows } from "./internal/runtime/evaluate-dog-import-rows";
+import {
+  startDogImportWriteTiming,
+  type DogImportAttemptTiming,
+} from "./internal/runtime/dog-import-write-timing";
 import { DOG_IMPORT_POLICY_VERSION } from "./internal/policy/dog-import-policy";
 
 const MAX_SERIALIZABLE_RETRIES = 2;
@@ -68,6 +72,7 @@ export async function applyFinnishKennelClubDogImport(
 
   function rejectStalePreview(
     reason: string,
+    diagnostics?: Record<string, unknown>,
   ): ServiceResult<AdminFinnishKennelClubImportApplyResponse> {
     log.warn(
       {
@@ -75,6 +80,7 @@ export async function applyFinnishKennelClubDogImport(
         status: 409,
         code: "PREVIEW_STALE",
         reason,
+        ...diagnostics,
         durationMs: Date.now() - startedAt,
       },
       "Finnish dog import rejected",
@@ -188,10 +194,20 @@ export async function applyFinnishKennelClubDogImport(
         error: "The import contains blocking issues and cannot be applied.",
       },
     };
+  const attempts: DogImportAttemptTiming[] = [];
+  const diagnostics = {
+    rowCount: parsed.rows.length,
+    plannedCreates: evaluation.createCount,
+    plannedUpdates: evaluation.updateCount,
+    plannedReferences: evaluation.referenceCount,
+    preWriteMs: Date.now() - startedAt,
+    attempts,
+  };
   try {
     let written = { createdCount: 0, updatedCount: 0, referenceCount: 0 };
     if (evaluation.hasChanges) {
       for (let attempt = 0; ; attempt += 1) {
+        const timing = startDogImportWriteTiming(attempt + 1);
         try {
           written = await applyDogImportPlanDb(
             registrations,
@@ -210,6 +226,7 @@ export async function applyFinnishKennelClubDogImport(
                 throw new Error("DOG_IMPORT_PREVIEW_CHANGED");
               return current.plan;
             },
+            timing.enter,
           );
           break;
         } catch (error) {
@@ -219,9 +236,15 @@ export async function applyFinnishKennelClubDogImport(
           )
             continue;
           throw error;
+        } finally {
+          attempts.push(timing.finish());
         }
       }
     }
+    log.info(
+      { event: "success", ...diagnostics, durationMs: Date.now() - startedAt },
+      "Finnish dog import completed",
+    );
     return {
       status: 200,
       body: {
@@ -239,12 +262,13 @@ export async function applyFinnishKennelClubDogImport(
     };
   } catch (error) {
     const reason = getWriteRejectionReason(error);
-    if (reason) return rejectStalePreview(reason);
+    if (reason) return rejectStalePreview(reason, diagnostics);
     log.error(
       {
         event: "exception",
         status: 500,
         code: "IMPORT_WRITE_FAILED",
+        ...diagnostics,
         durationMs: Date.now() - startedAt,
       },
       "Finnish dog import write failed",

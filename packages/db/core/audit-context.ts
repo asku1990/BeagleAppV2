@@ -36,8 +36,10 @@ export async function runInAuditContextDb<T>(
   transactionOptions: Parameters<
     typeof prisma.$transaction
   >[1] = ADMIN_WRITE_TX_CONFIG,
+  onTransactionAcquired?: () => void,
 ): Promise<T> {
   return prisma.$transaction(async (tx) => {
+    onTransactionAcquired?.();
     await setAuditContextDb(tx, context);
     return callback(tx);
   }, transactionOptions);

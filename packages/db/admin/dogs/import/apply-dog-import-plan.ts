@@ -11,21 +11,36 @@ const date = (value: string | null | undefined) =>
 const normalizeRegistrationNo = (value: string) =>
   value.trim().toLocaleUpperCase("fi-FI");
 
+export type DogImportWritePhase =
+  | "acquireTransaction"
+  | "setAuditContext"
+  | "reloadState"
+  | "verifyPlan"
+  | "writeDogs"
+  | "writeRegistrations"
+  | "linkParents"
+  | "linkHistoricalEntries"
+  | "commit";
+
 export async function applyDogImportPlanDb(
   registrations: readonly string[],
   kennelNames: readonly (string | null)[],
   audit: AuditContextDb,
   verifyPlan: (state: DogImportStateDb) => DogImportWritePlanDb,
+  onPhase?: (phase: DogImportWritePhase) => void,
 ) {
   return runInAuditContextDb(
     audit,
     async (tx) => {
+      onPhase?.("reloadState");
       const state = await loadDogImportStateDb(registrations, kennelNames, tx);
+      onPhase?.("verifyPlan");
       const plan = verifyPlan(state);
       const ids = new Map(
         state.dogs.map(({ registrationNo, id }) => [registrationNo, id]),
       );
       for (const create of plan.creates) {
+        onPhase?.("writeDogs");
         const dog = await tx.dog.create({
           data: {
             status: "NORMAL",
@@ -39,6 +54,7 @@ export async function applyDogImportPlanDb(
             colorCode: create.colorCode,
           },
         });
+        onPhase?.("writeRegistrations");
         const registration = await tx.dogRegistration.create({
           data: {
             dogId: dog.id,
@@ -51,6 +67,7 @@ export async function applyDogImportPlanDb(
         ids.set(normalizeRegistrationNo(registration.registrationNo), dog.id);
       }
       for (const reference of plan.references) {
+        onPhase?.("writeDogs");
         const dog = await tx.dog.create({
           data: {
             status: "REFERENCE_ONLY",
@@ -58,6 +75,7 @@ export async function applyDogImportPlanDb(
             sex: reference.sex,
           },
         });
+        onPhase?.("writeRegistrations");
         const registration = await tx.dogRegistration.create({
           data: {
             dogId: dog.id,
@@ -74,6 +92,7 @@ export async function applyDogImportPlanDb(
         return id;
       };
       for (const update of plan.updates) {
+        onPhase?.("writeDogs");
         const result = await tx.dog.updateMany({
           where: { id: update.id, updatedAt: update.expectedUpdatedAt },
           data: {
@@ -87,6 +106,7 @@ export async function applyDogImportPlanDb(
         });
         if (result.count !== 1) throw new Error("DOG_IMPORT_STALE");
         if (update.registeredOn !== undefined) {
+          onPhase?.("writeRegistrations");
           const registrationResult = await tx.dogRegistration.updateMany({
             where: {
               id: update.registrationId,
@@ -99,6 +119,7 @@ export async function applyDogImportPlanDb(
             throw new Error("DOG_IMPORT_STALE");
         }
       }
+      onPhase?.("linkParents");
       for (const create of plan.creates)
         await tx.dog.update({
           where: { id: resolveParent(create.registrationNo) },
@@ -107,6 +128,7 @@ export async function applyDogImportPlanDb(
             damId: resolveParent(create.damRegistrationNo),
           },
         });
+      onPhase?.("linkHistoricalEntries");
       for (const links of plan.historicalLinks) {
         const dogId = ids.get(normalizeRegistrationNo(links.registrationNo));
         if (!dogId) throw new Error("DOG_IMPORT_STALE");
@@ -128,6 +150,7 @@ export async function applyDogImportPlanDb(
           throw new Error("DOG_IMPORT_STALE");
         }
       }
+      onPhase?.("commit");
       return {
         createdCount: plan.creates.length,
         updatedCount: plan.updates.length,
@@ -135,5 +158,6 @@ export async function applyDogImportPlanDb(
       };
     },
     DOG_REGISTRY_IMPORT_TX_CONFIG,
+    () => onPhase?.("setAuditContext"),
   );
 }

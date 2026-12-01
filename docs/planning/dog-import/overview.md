@@ -814,6 +814,12 @@ Phase one provenance is intentionally limited:
   preview change before or inside the transaction, a write precondition failure,
   a uniqueness or serialization conflict, and a transaction timeout. See
   [Server Logging](../../architecture.md#server-logging) for the shared fields.
+- Apply's final write outcome includes planned counts, `preWriteMs` (time before
+  the first transaction attempt), and `attempts`. Each attempt reports elapsed
+  milliseconds by phase in `phaseMs` and the last phase reached in `lastPhase`.
+  Times accumulate across rows; `lastPhase` on failure identifies where the
+  error surfaced, not necessarily the most expensive phase. The final phase
+  includes the time for the transaction to commit or roll back.
 - The uploaded workbook is buffered only for the current preview/apply request
   and discarded afterward. It is not temporarily or durably stored by the
   application.
