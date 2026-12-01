@@ -12,7 +12,15 @@ const { parseMock, loadStateMock, evaluateMock, writeMock } = vi.hoisted(
     writeMock: vi.fn(),
   }),
 );
+const { warnMock, errorMock, withLogContextMock } = vi.hoisted(() => ({
+  warnMock: vi.fn(),
+  errorMock: vi.fn(),
+  withLogContextMock: vi.fn(),
+}));
 
+vi.mock("@server/core/logger", () => ({
+  withLogContext: withLogContextMock,
+}));
 vi.mock(
   "../internal/sources/finnish-kennel-club/parse-finnish-kennel-club-workbook",
   () => ({ parseFinnishKennelClubWorkbook: parseMock }),
@@ -34,6 +42,15 @@ const admin = {
 const bytes = Buffer.from("file");
 const hash = createHash("sha256").update(bytes).digest("hex");
 const audit = { actorUserId: "admin-1", requestId: "request-1" };
+const serializableQueryError = { code: "P2034" };
+const rawSerializableQueryError = {
+  code: "P2010",
+  meta: {
+    driverAdapterError: {
+      cause: { kind: "TransactionWriteConflict", originalCode: "40001" },
+    },
+  },
+};
 const row = {
   registrationNo: "FI12345/24",
   sireRegistrationNo: null,
@@ -89,6 +106,11 @@ function evaluation(overrides: Record<string, unknown> = {}) {
 describe("applyFinnishKennelClubDogImport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    withLogContextMock.mockReturnValue({
+      info: vi.fn(),
+      warn: warnMock,
+      error: errorMock,
+    });
     parseMock.mockReturnValue(parsed);
     loadStateMock.mockResolvedValue(state);
     evaluateMock.mockReturnValue(evaluation());
@@ -135,7 +157,28 @@ describe("applyFinnishKennelClubDogImport", () => {
     const result = await apply({ previewDigest: "old" });
     expect(result.body).toMatchObject({ code: "PREVIEW_STALE" });
     expect(writeMock).not.toHaveBeenCalled();
+    expect(withLogContextMock).toHaveBeenCalledWith({
+      layer: "service",
+      useCase: "admin-dogs.applyFinnishKennelClubDogImport",
+      requestId: audit.requestId,
+    });
+    expectStaleWarning("preview_changed_before_transaction");
   });
+
+  function expectStaleWarning(reason: string) {
+    expect(warnMock).toHaveBeenCalledTimes(1);
+    expect(warnMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "rejected",
+        status: 409,
+        code: "PREVIEW_STALE",
+        reason,
+        durationMs: expect.any(Number),
+      }),
+      "Finnish dog import rejected",
+    );
+    expect(errorMock).not.toHaveBeenCalled();
+  }
 
   it("returns 413 for archive expansion limits before loading or writing state", async () => {
     parseMock.mockRejectedValueOnce(new WorkbookArchiveLimitError());
@@ -199,60 +242,104 @@ describe("applyFinnishKennelClubDogImport", () => {
       [undefined],
       { ...audit, source: "WEB", intent: "IMPORT_FINNISH_DOG_REGISTRATIONS" },
       expect.any(Function),
+      expect.any(Function),
     );
   });
 
-  it("revalidates the reviewed plan on a serializable retry before writing", async () => {
-    evaluateMock
-      .mockReturnValueOnce(evaluation())
-      .mockReturnValueOnce(evaluation())
-      .mockReturnValueOnce(evaluation({ previewDigest: "changed" }));
-    const firstSnapshot = { ...state };
-    const retrySnapshot = { ...state };
-    const write = vi.fn();
-    type Verify = (snapshot: DogImportStateDb) => DogImportWritePlanDb;
-    writeMock
-      .mockImplementationOnce(
-        async (_registrations, _kennels, _audit, verify: Verify) => {
-          expect(verify(firstSnapshot)).toEqual(plan);
-          throw Object.assign(new Error("Serialization conflict"), {
-            code: "P2034",
-          });
-        },
-      )
-      .mockImplementationOnce(
-        async (_registrations, _kennels, _audit, verify: Verify) => {
-          const verified = verify(retrySnapshot);
-          return write(verified);
-        },
+  it.each([serializableQueryError, rawSerializableQueryError])(
+    "revalidates the reviewed plan after a $code serialization conflict",
+    async (conflict) => {
+      evaluateMock
+        .mockReturnValueOnce(evaluation())
+        .mockReturnValueOnce(evaluation())
+        .mockReturnValueOnce(evaluation({ previewDigest: "changed" }));
+      const firstSnapshot = { ...state };
+      const retrySnapshot = { ...state };
+      const write = vi.fn();
+      type Verify = (snapshot: DogImportStateDb) => DogImportWritePlanDb;
+      writeMock
+        .mockImplementationOnce(
+          async (_registrations, _kennels, _audit, verify: Verify) => {
+            expect(verify(firstSnapshot)).toEqual(plan);
+            throw Object.assign(new Error("Serialization conflict"), conflict);
+          },
+        )
+        .mockImplementationOnce(
+          async (_registrations, _kennels, _audit, verify: Verify) => {
+            const verified = verify(retrySnapshot);
+            return write(verified);
+          },
+        );
+
+      expect(await apply()).toMatchObject({
+        status: 409,
+        body: { code: "PREVIEW_STALE" },
+      });
+      expect(evaluateMock).toHaveBeenNthCalledWith(
+        2,
+        parsed.rows,
+        firstSnapshot,
+        [],
       );
+      expect(evaluateMock).toHaveBeenNthCalledWith(
+        3,
+        parsed.rows,
+        retrySnapshot,
+        [],
+      );
+      expect(write).not.toHaveBeenCalled();
+      expectStaleWarning("preview_changed_in_transaction");
+    },
+  );
 
-    expect(await apply()).toMatchObject({
-      status: 409,
-      body: { code: "PREVIEW_STALE" },
-    });
-    expect(evaluateMock).toHaveBeenNthCalledWith(
-      2,
-      parsed.rows,
-      firstSnapshot,
-      [],
-    );
-    expect(evaluateMock).toHaveBeenNthCalledWith(
-      3,
-      parsed.rows,
-      retrySnapshot,
-      [],
-    );
-    expect(write).not.toHaveBeenCalled();
-  });
+  it.each([
+    ["write_precondition_failed", new Error("DOG_IMPORT_STALE"), 1],
+    ["unique_constraint_conflict", { code: "P2002" }, 1],
+    ["serialization_conflict", serializableQueryError, 3],
+    ["serialization_conflict", rawSerializableQueryError, 3],
+    ["transaction_timeout", new Error("Transaction already expired"), 1],
+  ] as const)(
+    "logs %s once after rejecting the write",
+    async (reason, error, attempts) => {
+      writeMock.mockRejectedValue(error);
 
-  it("returns the expected stale error from a write", async () => {
-    writeMock.mockRejectedValue(new Error("DOG_IMPORT_STALE"));
-    const result = await apply();
-    expect(result).toMatchObject({
-      status: 409,
-      body: { ok: false, code: "PREVIEW_STALE" },
-    });
+      expect(await apply()).toMatchObject({
+        status: 409,
+        body: { ok: false, code: "PREVIEW_STALE" },
+      });
+      expect(writeMock).toHaveBeenCalledTimes(attempts);
+      expectStaleWarning(reason);
+    },
+  );
+
+  it("includes the interrupted phase in the timeout warning", async () => {
+    writeMock.mockImplementationOnce(
+      (_regs, _kennels, _audit, _verify, enter) => {
+        enter("reloadState");
+        enter("writeDogs");
+        enter("writeRegistrations");
+        throw new Error("Transaction already expired");
+      },
+    );
+    await apply();
+    expect(warnMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        reason: "transaction_timeout",
+        attempts: [
+          {
+            attempt: 1,
+            lastPhase: "writeRegistrations",
+            phaseMs: {
+              acquireTransaction: expect.any(Number),
+              reloadState: expect.any(Number),
+              writeDogs: expect.any(Number),
+              writeRegistrations: expect.any(Number),
+            },
+          },
+        ],
+      }),
+      "Finnish dog import rejected",
+    );
   });
 
   it("returns an unexpected write error", async () => {
@@ -262,5 +349,15 @@ describe("applyFinnishKennelClubDogImport", () => {
       status: 500,
       body: { ok: false, code: "IMPORT_WRITE_FAILED" },
     });
+    expect(warnMock).not.toHaveBeenCalled();
+    expect(errorMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event: "exception",
+        status: 500,
+        code: "IMPORT_WRITE_FAILED",
+        durationMs: expect.any(Number),
+      }),
+      "Finnish dog import write failed",
+    );
   });
 });

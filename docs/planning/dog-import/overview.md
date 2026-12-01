@@ -784,6 +784,17 @@ The other is rejected as stale or by the serializable/unique guard and must
 preview current state again. Applying the same workbook after a successful
 import should preview as unchanged rather than duplicate dogs.
 
+Apply batches new dogs and registrations (up to 500 per batch) within the
+same audited transaction. The writer generates a UUID for each new dog or
+reference parent and uses it to link the dog to its registration number. Names
+do not affect matching or batching. Existing dog IDs are preserved. Parent
+links for new dogs are updated in batches after all parent IDs are known.
+Existing dog updates and historical links retain their individual guards.
+
+The PostgreSQL regression tests in `packages/db/admin/dogs/import/__tests__/`
+use `DOG_IMPORT_TEST_DATABASE_URL` and are skipped when it is unset. Use a
+disposable, migrated database: the success and concurrency tests commit rows.
+
 ## Audit and provenance decision
 
 ### Mutation audit
@@ -809,6 +820,17 @@ Phase one provenance is intentionally limited:
 - Audit events explain actual field mutations for the audit-retention period.
 - Structured logs may include filename, workbook hash, aggregate counts, and
   issue-code counts, but never raw rows or workbook contents.
+- Apply logs one warning per `PREVIEW_STALE` response under
+  `admin-dogs.applyFinnishKennelClubDogImport`. Use `reason` to distinguish a
+  preview change before or inside the transaction, a write precondition failure,
+  a uniqueness or serialization conflict, and a transaction timeout. See
+  [Server Logging](../../architecture.md#server-logging) for the shared fields.
+- Apply's final write outcome includes planned counts, `preWriteMs` (time before
+  the first transaction attempt), and `attempts`. Each attempt reports elapsed
+  milliseconds by phase in `phaseMs` and the last phase reached in `lastPhase`.
+  Times accumulate across rows; `lastPhase` on failure identifies where the
+  error surfaced, not necessarily the most expensive phase. The final phase
+  includes the time for the transaction to commit or roll back.
 - The uploaded workbook is buffered only for the current preview/apply request
   and discarded afterward. It is not temporarily or durably stored by the
   application.

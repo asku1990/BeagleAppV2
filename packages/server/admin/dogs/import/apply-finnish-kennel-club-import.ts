@@ -12,27 +12,52 @@ import type {
 import { DOG_IMPORT_MAX_FILE_BYTES } from "@beagle/contracts";
 import { requireAdmin } from "@server/admin/core/service";
 import type { ServiceResult } from "@server/core/result";
-import { logger } from "@server/core/logger";
+import { withLogContext } from "@server/core/logger";
 import { isPrismaTransactionTimeoutError } from "@server/core/prisma-transaction-timeout";
 import { parseFinnishKennelClubWorkbook } from "./internal/sources/finnish-kennel-club/parse-finnish-kennel-club-workbook";
 import { WorkbookArchiveLimitError } from "./internal/sources/finnish-kennel-club/read-bounded-workbook-archive";
 import { evaluateDogImportRows } from "./internal/runtime/evaluate-dog-import-rows";
+import {
+  startDogImportWriteTiming,
+  type DogImportAttemptTiming,
+} from "./internal/runtime/dog-import-write-timing";
 import { DOG_IMPORT_POLICY_VERSION } from "./internal/policy/dog-import-policy";
 
 const MAX_SERIALIZABLE_RETRIES = 2;
 
-const isSerializableTransactionError = (error: unknown) =>
-  typeof error === "object" &&
-  error !== null &&
-  "code" in error &&
-  (error as { code?: unknown }).code === "P2034";
+function isSerializableTransactionError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
 
-const isExpectedConflictError = (error: unknown) =>
-  isSerializableTransactionError(error) ||
-  (typeof error === "object" &&
+  const { code, meta } = error as {
+    code?: unknown;
+    meta?: { driverAdapterError?: { cause?: { originalCode?: unknown } } };
+  };
+  // Prisma wraps errors from raw SQL as P2010 and keeps the SQLSTATE in the adapter cause.
+  return (
+    code === "P2034" ||
+    (code === "P2010" &&
+      meta?.driverAdapterError?.cause?.originalCode === "40001")
+  );
+}
+
+function getWriteRejectionReason(error: unknown) {
+  if (error instanceof Error) {
+    if (error.message === "DOG_IMPORT_PREVIEW_CHANGED")
+      return "preview_changed_in_transaction";
+    if (error.message === "DOG_IMPORT_STALE")
+      return "write_precondition_failed";
+  }
+  if (isSerializableTransactionError(error)) return "serialization_conflict";
+  if (
+    typeof error === "object" &&
     error !== null &&
     "code" in error &&
-    (error as { code?: unknown }).code === "P2002");
+    error.code === "P2002"
+  )
+    return "unique_constraint_conflict";
+  if (isPrismaTransactionTimeoutError(error)) return "transaction_timeout";
+  return null;
+}
 
 export async function applyFinnishKennelClubDogImport(
   input: {
@@ -46,6 +71,38 @@ export async function applyFinnishKennelClubDogImport(
   const auth = requireAdmin(user);
   if (!auth.body.ok)
     return auth as unknown as ServiceResult<AdminFinnishKennelClubImportApplyResponse>;
+  const startedAt = Date.now();
+  const requestId = input.audit.requestId?.trim();
+  const log = withLogContext({
+    layer: "service",
+    useCase: "admin-dogs.applyFinnishKennelClubDogImport",
+    ...(requestId ? { requestId } : {}),
+  });
+
+  function rejectStalePreview(
+    reason: string,
+    diagnostics?: Record<string, unknown>,
+  ): ServiceResult<AdminFinnishKennelClubImportApplyResponse> {
+    log.warn(
+      {
+        event: "rejected",
+        status: 409,
+        code: "PREVIEW_STALE",
+        reason,
+        ...diagnostics,
+        durationMs: Date.now() - startedAt,
+      },
+      "Finnish dog import rejected",
+    );
+    return {
+      status: 409,
+      body: {
+        ok: false,
+        code: "PREVIEW_STALE",
+        error: "The reviewed import is stale. Validate it again.",
+      },
+    };
+  }
   if (
     createHash("sha256").update(input.bytes).digest("hex") !==
     input.sourceFileSha256
@@ -117,7 +174,15 @@ export async function applyFinnishKennelClubDogImport(
       await loadDogImportStateDb(registrations, kennelNames),
     );
   } catch {
-    logger.error("Finnish dog import evaluation failed");
+    log.error(
+      {
+        event: "exception",
+        status: 500,
+        code: "IMPORT_EVALUATION_FAILED",
+        durationMs: Date.now() - startedAt,
+      },
+      "Finnish dog import evaluation failed",
+    );
     return {
       status: 500,
       body: {
@@ -128,14 +193,7 @@ export async function applyFinnishKennelClubDogImport(
     };
   }
   if (evaluation.previewDigest !== input.previewDigest)
-    return {
-      status: 409,
-      body: {
-        ok: false,
-        code: "PREVIEW_STALE",
-        error: "The reviewed import is stale. Validate it again.",
-      },
-    };
+    return rejectStalePreview("preview_changed_before_transaction");
   if (evaluation.hasBlockers)
     return {
       status: 422,
@@ -145,10 +203,20 @@ export async function applyFinnishKennelClubDogImport(
         error: "The import contains blocking issues and cannot be applied.",
       },
     };
+  const attempts: DogImportAttemptTiming[] = [];
+  const diagnostics = {
+    rowCount: parsed.rows.length,
+    plannedCreates: evaluation.createCount,
+    plannedUpdates: evaluation.updateCount,
+    plannedReferences: evaluation.referenceCount,
+    preWriteMs: Date.now() - startedAt,
+    attempts,
+  };
   try {
     let written = { createdCount: 0, updatedCount: 0, referenceCount: 0 };
     if (evaluation.hasChanges) {
       for (let attempt = 0; ; attempt += 1) {
+        const timing = startDogImportWriteTiming(attempt + 1);
         try {
           written = await applyDogImportPlanDb(
             registrations,
@@ -164,9 +232,10 @@ export async function applyFinnishKennelClubDogImport(
                 current.previewDigest !== input.previewDigest ||
                 current.hasBlockers
               )
-                throw new Error("DOG_IMPORT_STALE");
+                throw new Error("DOG_IMPORT_PREVIEW_CHANGED");
               return current.plan;
             },
+            timing.enter,
           );
           break;
         } catch (error) {
@@ -176,9 +245,15 @@ export async function applyFinnishKennelClubDogImport(
           )
             continue;
           throw error;
+        } finally {
+          attempts.push(timing.finish());
         }
       }
     }
+    log.info(
+      { event: "success", ...diagnostics, durationMs: Date.now() - startedAt },
+      "Finnish dog import completed",
+    );
     return {
       status: 200,
       body: {
@@ -195,20 +270,24 @@ export async function applyFinnishKennelClubDogImport(
       },
     };
   } catch (error) {
-    const stale =
-      (error instanceof Error && error.message === "DOG_IMPORT_STALE") ||
-      isExpectedConflictError(error);
-    const timeout = isPrismaTransactionTimeoutError(error);
-    if (!stale && !timeout) logger.error("Finnish dog import write failed");
+    const reason = getWriteRejectionReason(error);
+    if (reason) return rejectStalePreview(reason, diagnostics);
+    log.error(
+      {
+        event: "exception",
+        status: 500,
+        code: "IMPORT_WRITE_FAILED",
+        ...diagnostics,
+        durationMs: Date.now() - startedAt,
+      },
+      "Finnish dog import write failed",
+    );
     return {
-      status: stale || timeout ? 409 : 500,
+      status: 500,
       body: {
         ok: false,
-        code: stale || timeout ? "PREVIEW_STALE" : "IMPORT_WRITE_FAILED",
-        error:
-          stale || timeout
-            ? "The reviewed import is stale. Validate it again."
-            : "The import could not be applied.",
+        code: "IMPORT_WRITE_FAILED",
+        error: "The import could not be applied.",
       },
     };
   }

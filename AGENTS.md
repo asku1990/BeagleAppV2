@@ -38,9 +38,8 @@ This is a single-context repository with root `CONTEXT.md` and `docs/adr/`. See 
 
 ## Server logging rule
 
-- Structured logging standard is `pino`.
-- When touching server actions/use-cases, use the shared logger and replace adjacent `console.*` in the same file.
-- When logging user input parameters (IDs, filters, registration numbers), validate/normalize first and log warning/failure before downstream calls.
+- Follow [Server Logging](docs/architecture.md#server-logging) for the shared
+  logger, context fields, rejection events, and safe input handling.
 
 ## Web implementation rules
 

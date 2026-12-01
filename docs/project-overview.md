@@ -167,7 +167,8 @@ For detailed rules on dependency boundaries, transport preferences, folder conve
 
 ### Logging
 
-Structured logging uses `pino`. When touching server actions or use-cases, use the shared logger and replace adjacent `console.*` calls. Validate and normalize user input parameters before logging.
+See [Server Logging](architecture.md#server-logging) for Pino conventions and
+rules for logging failures safely.
 
 ### Testing
 
