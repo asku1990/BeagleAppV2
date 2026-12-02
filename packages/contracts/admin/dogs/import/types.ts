@@ -51,6 +51,7 @@ export type DogImportIssueCode =
   | "DOG_BREEDER_NOT_FOUND"
   | "DOG_BREEDER_AMBIGUOUS"
   | "DOG_BREEDER_LINK_CONFLICT"
+  | "POSSIBLE_EXISTING_DOG"
   | "DOG_REGISTRATION_DATE_INVALID"
   | "SOURCE_EMPTY_PRESERVED"
   | "PARENT_REGISTRATION_INVALID"
@@ -70,6 +71,26 @@ export type DogImportIssueCode =
 
 export type DogImportIssueValue = string | number | boolean | null;
 
+export type DogImportPossibleDuplicate = {
+  source: {
+    name: string;
+    registrationNo: string;
+    birthDate: string | null;
+    sex: "MALE" | "FEMALE";
+  };
+  candidate: {
+    name: string;
+    registrationNos: string[];
+    birthDate: string | null;
+    sex: "MALE" | "FEMALE" | "UNKNOWN";
+  };
+  matchedFields: Array<"name" | "birthDate" | "sex">;
+  notComparedFields: Array<{
+    field: "birthDate" | "sex";
+    missingFrom: "SOURCE" | "DATABASE" | "BOTH";
+  }>;
+};
+
 export type DogImportIssue = {
   code: DogImportIssueCode;
   severity: DogImportIssueSeverity;
@@ -81,4 +102,5 @@ export type DogImportIssue = {
   message: string;
   resolution: DogImportResolution;
   overridable: boolean;
+  possibleDuplicate?: DogImportPossibleDuplicate;
 };

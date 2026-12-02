@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
-import { loadDogImportStateDb } from "@beagle/db";
+import {
+  findDogImportDuplicateCandidatesDb,
+  loadDogImportStateDb,
+} from "@beagle/db";
 import { DOG_IMPORT_MAX_FILE_BYTES } from "@beagle/contracts";
 import type {
   AdminFinnishKennelClubImportPreviewResponse,
@@ -10,6 +13,7 @@ import type { ServiceResult } from "@server/core/result";
 import { parseFinnishKennelClubWorkbook } from "./internal/sources/finnish-kennel-club/parse-finnish-kennel-club-workbook";
 import { WorkbookArchiveLimitError } from "./internal/sources/finnish-kennel-club/read-bounded-workbook-archive";
 import { evaluateDogImportRows } from "./internal/runtime/evaluate-dog-import-rows";
+import { addPossibleDogDuplicateWarnings } from "./internal/runtime/find-possible-dog-duplicates";
 import { DOG_IMPORT_POLICY_VERSION } from "./internal/policy/dog-import-policy";
 
 export async function previewFinnishKennelClubDogImport(
@@ -57,6 +61,31 @@ export async function previewFinnishKennelClubDogImport(
       ),
       parsed.facts,
     );
+    const newDogNames = evaluation.rows.flatMap((row) =>
+      row.status === "CREATE" && row.name ? [row.name] : [],
+    );
+    // This advisory lookup only enriches review; it never changes the write plan.
+    let duplicateCandidates: Awaited<
+      ReturnType<typeof findDogImportDuplicateCandidatesDb>
+    >;
+    try {
+      duplicateCandidates =
+        await findDogImportDuplicateCandidatesDb(newDogNames);
+    } catch {
+      return {
+        status: 500,
+        body: {
+          ok: false,
+          code: "POSSIBLE_DUPLICATE_CHECK_FAILED",
+          error: "Possible duplicate dogs could not be checked.",
+        },
+      };
+    }
+    const duplicateWarnings = addPossibleDogDuplicateWarnings(
+      evaluation.rows,
+      parsed.rows,
+      duplicateCandidates,
+    );
     return {
       status: 200,
       body: {
@@ -78,8 +107,12 @@ export async function previewFinnishKennelClubDogImport(
           unchangedCount: evaluation.unchangedCount,
           blockedCount: evaluation.blockedCount,
           referenceCount: evaluation.referenceCount,
-          issues: evaluation.issues,
-          rows: evaluation.rows,
+          issues: [...evaluation.issues, ...duplicateWarnings.issues].sort(
+            (a, b) =>
+              (a.sourceRowNumber ?? 0) - (b.sourceRowNumber ?? 0) ||
+              a.code.localeCompare(b.code),
+          ),
+          rows: duplicateWarnings.rows,
         },
       },
     };

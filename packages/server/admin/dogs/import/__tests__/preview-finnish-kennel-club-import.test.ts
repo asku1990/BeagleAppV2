@@ -3,11 +3,13 @@ import { DOG_IMPORT_MAX_FILE_BYTES } from "@beagle/contracts";
 import { previewFinnishKennelClubDogImport } from "../preview-finnish-kennel-club-import";
 import { WorkbookArchiveLimitError } from "../internal/sources/finnish-kennel-club/read-bounded-workbook-archive";
 
-const { parseMock, loadStateMock, evaluateMock } = vi.hoisted(() => ({
-  parseMock: vi.fn(),
-  loadStateMock: vi.fn(),
-  evaluateMock: vi.fn(),
-}));
+const { parseMock, loadStateMock, findCandidatesMock, evaluateMock } =
+  vi.hoisted(() => ({
+    parseMock: vi.fn(),
+    loadStateMock: vi.fn(),
+    findCandidatesMock: vi.fn(),
+    evaluateMock: vi.fn(),
+  }));
 
 vi.mock(
   "../internal/sources/finnish-kennel-club/parse-finnish-kennel-club-workbook",
@@ -18,7 +20,10 @@ vi.mock(
 vi.mock("../internal/runtime/evaluate-dog-import-rows", () => ({
   evaluateDogImportRows: evaluateMock,
 }));
-vi.mock("@beagle/db", () => ({ loadDogImportStateDb: loadStateMock }));
+vi.mock("@beagle/db", () => ({
+  loadDogImportStateDb: loadStateMock,
+  findDogImportDuplicateCandidatesDb: findCandidatesMock,
+}));
 
 const admin = {
   id: "admin-1",
@@ -58,6 +63,7 @@ describe("previewFinnishKennelClubDogImport", () => {
       historicalLinksByRegistration: {},
       breedersByKennel: new Map(),
     });
+    findCandidatesMock.mockResolvedValue([]);
     evaluateMock.mockReturnValue({
       previewDigest: "digest",
       hasBlockers: false,
@@ -100,6 +106,126 @@ describe("previewFinnishKennelClubDogImport", () => {
     });
     expect(loadStateMock).toHaveBeenCalledWith(["FI12345/24"], [null]);
     expect(evaluateMock).toHaveBeenCalledWith([row], expect.anything(), []);
+    expect(findCandidatesMock).toHaveBeenCalledWith([]);
+  });
+
+  it("searches only names from rows planned for creation and adds advisory warnings", async () => {
+    const updateRow = { ...row, sourceRowNumber: 3, registrationNo: "FI2/24" };
+    const blockedRow = { ...row, sourceRowNumber: 4, registrationNo: "FI3/24" };
+    parseMock.mockReturnValue({
+      sheetName: "Rekisteri",
+      rows: [row, updateRow, blockedRow],
+      sourceRowCount: 3,
+      facts: [],
+    });
+    evaluateMock.mockReturnValue({
+      previewDigest: "unchanged-plan-digest",
+      hasBlockers: true,
+      hasChanges: true,
+      createCount: 1,
+      updateCount: 1,
+      unchangedCount: 0,
+      blockedCount: 1,
+      referenceCount: 0,
+      issues: [],
+      rows: [
+        {
+          sourceRowNumber: 2,
+          registrationNo: "FI12345/24",
+          name: "DOG",
+          status: "CREATE",
+          issues: [],
+        },
+        {
+          sourceRowNumber: 3,
+          registrationNo: "FI2/24",
+          name: "UPDATE NAME",
+          status: "UPDATE",
+          issues: [],
+        },
+        {
+          sourceRowNumber: 4,
+          registrationNo: "FI3/24",
+          name: "BLOCKED NAME",
+          status: "BLOCKED",
+          issues: [],
+        },
+      ],
+    });
+    findCandidatesMock.mockResolvedValue([
+      {
+        id: "dog-1",
+        name: "DOG",
+        sex: "MALE",
+        birthDate: null,
+        registrationNos: ["SE123/24"],
+      },
+    ]);
+
+    const result = await previewFinnishKennelClubDogImport(
+      { bytes: Buffer.from("file"), fileName: "dogs.xlsx" },
+      admin,
+    );
+
+    expect(findCandidatesMock).toHaveBeenCalledWith(["DOG"]);
+    expect(result.body).toMatchObject({
+      ok: true,
+      data: {
+        previewDigest: "unchanged-plan-digest",
+        issues: [
+          {
+            code: "POSSIBLE_EXISTING_DOG",
+            severity: "WARNING",
+            possibleDuplicate: {
+              candidate: { registrationNos: ["SE123/24"] },
+            },
+          },
+        ],
+        rows: [
+          { status: "CREATE", issues: [{ code: "POSSIBLE_EXISTING_DOG" }] },
+          { status: "UPDATE", issues: [] },
+          { status: "BLOCKED", issues: [] },
+        ],
+      },
+    });
+  });
+
+  it("reports a duplicate-check error instead of presenting it as an unreadable workbook", async () => {
+    evaluateMock.mockReturnValue({
+      previewDigest: "digest",
+      hasBlockers: false,
+      hasChanges: true,
+      createCount: 1,
+      updateCount: 0,
+      unchangedCount: 0,
+      blockedCount: 0,
+      referenceCount: 0,
+      issues: [],
+      rows: [
+        {
+          sourceRowNumber: 2,
+          registrationNo: "FI12345/24",
+          name: "DOG",
+          status: "CREATE",
+          issues: [],
+        },
+      ],
+    });
+    findCandidatesMock.mockRejectedValueOnce(new Error("database unavailable"));
+
+    const result = await previewFinnishKennelClubDogImport(
+      { bytes: Buffer.from("file"), fileName: "dogs.xlsx" },
+      admin,
+    );
+
+    expect(result).toMatchObject({
+      status: 500,
+      body: {
+        ok: false,
+        code: "POSSIBLE_DUPLICATE_CHECK_FAILED",
+        error: "Possible duplicate dogs could not be checked.",
+      },
+    });
   });
 
   it("does not allow confirmation when the plan is unchanged", async () => {
@@ -107,6 +233,8 @@ describe("previewFinnishKennelClubDogImport", () => {
       hasBlockers: false,
       hasChanges: false,
       unchangedCount: 1,
+      rows: [],
+      issues: [],
     });
     const result = await previewFinnishKennelClubDogImport(
       { bytes: Buffer.from("file"), fileName: "dogs.xlsx" },

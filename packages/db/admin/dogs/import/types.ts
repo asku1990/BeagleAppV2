@@ -35,6 +35,14 @@ export type DogImportStateDb = {
   }>;
 };
 
+export type DogImportDuplicateCandidateDb = {
+  id: string;
+  name: string;
+  sex: "MALE" | "FEMALE" | "UNKNOWN";
+  birthDate: Date | null;
+  registrationNos: string[];
+};
+
 export type DogImportDogUpdateData = {
   birthDate?: string | null;
   breederId?: string;

@@ -14,6 +14,9 @@ This project uses a user-facing changelog format.
 
 ### Added
 
+- Koirarekisterituonnin esikatselu varoittaa samannimisistä tietokannan koirista
+  ennen uuden koiran luomista.
+
 ### Changed
 
 ### Fixed

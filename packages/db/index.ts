@@ -18,9 +18,11 @@ export {
 } from "./core/audit-context";
 export { DOG_REGISTRY_IMPORT_TX_CONFIG } from "./core/interactive-write-transaction";
 export { loadDogImportStateDb } from "./admin/dogs/import/load-dog-import-state";
+export { findDogImportDuplicateCandidatesDb } from "./admin/dogs/import/find-dog-import-duplicate-candidates";
 export { applyDogImportPlanDb } from "./admin/dogs/import/apply-dog-import-plan";
 export type { DogImportWritePhase } from "./admin/dogs/import/apply-dog-import-plan";
 export type {
+  DogImportDuplicateCandidateDb,
   DogImportStateDb,
   DogImportWritePlanDb,
 } from "./admin/dogs/import/types";

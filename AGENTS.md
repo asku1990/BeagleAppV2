@@ -58,6 +58,9 @@ This is a single-context repository with root `CONTEXT.md` and `docs/adr/`. See 
 
 ## Validation rules
 
+- Before running shell commands, read `opencode.jsonc` and use only commands
+  allowed there. If a needed command is not allowed, request permission rather
+  than guessing or trying alternate command forms.
 - Run targeted checks for touched code.
 - Prefer targeted checks for regular local validation and agent workflows.
 - Full lint is okay when relevant.

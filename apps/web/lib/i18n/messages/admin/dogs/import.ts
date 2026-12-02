@@ -1,8 +1,26 @@
 export const fiAdminDogsImportMessages = {
   "admin.dogs.import.review.explain":
-    "Päivitys näyttää tallennettavan muutoksen: nykyinen arvo → uusi arvo. Viiva tarkoittaa tyhjää arvoa. Varoitus kertoo, mitä jätetään tuomatta ja miksi. Yksikin estävä virhe estää koko tuonnin.",
+    "Päivitys näyttää tallennettavan muutoksen: nykyinen arvo → uusi arvo. Viiva tarkoittaa tyhjää arvoa. Varoitukset kertovat, mitä jätetään tuomatta tai mihin pitää kiinnittää huomiota. Mahdollisen duplikaatin kohdalla vahvistaminen luo uuden koiran. Yksikin estävä virhe estää koko tuonnin.",
   "admin.dogs.import.value.male": "Uros",
   "admin.dogs.import.value.female": "Narttu",
+  "admin.dogs.import.value.unknown": "Ei tiedossa",
+  "admin.dogs.import.issue.POSSIBLE_EXISTING_DOG":
+    "Mahdollinen samanniminen koira löytyi",
+  "admin.dogs.import.duplicate.title": "Tarkista ennen uuden koiran luomista",
+  "admin.dogs.import.duplicate.source": "Excelissä:",
+  "admin.dogs.import.duplicate.database": "Tietokannassa:",
+  "admin.dogs.import.duplicate.matches": "Täsmäävät tiedot",
+  "admin.dogs.import.duplicate.notCompared": "Tietoja ei voitu verrata",
+  "admin.dogs.import.duplicate.missing.SOURCE": "puuttuu Excelistä",
+  "admin.dogs.import.duplicate.missing.DATABASE": "puuttuu tietokannasta",
+  "admin.dogs.import.duplicate.missing.BOTH":
+    "puuttuu Excelistä ja tietokannasta",
+  "admin.dogs.import.duplicate.willCreate":
+    "Vahvistaminen luo Excelin koiran uutena koirana.",
+  "admin.dogs.import.duplicate.nextStep":
+    "Jos kyseessä on sama koira, lisää Excelin rekisterinumero olemassa olevan koiran lisärekisterinumeroksi ja tarkista esikatselu uudelleen. Jos kyseessä on eri koira, voit jatkaa.",
+  "admin.dogs.import.duplicate.checkFailed":
+    "Mahdollisia duplikaatteja ei voitu tarkistaa. Yritä esikatselua uudelleen.",
   "admin.dogs.import.review.workbook": "Tiedosto",
   "admin.dogs.import.issue.unknownColor":
     "Väriä ei voitu tunnistaa. Tuonti ei muuta väriä.",
@@ -108,9 +126,27 @@ export const fiAdminDogsImportMessages = {
 
 export const svAdminDogsImportMessages = {
   "admin.dogs.import.review.explain":
-    "En uppdatering visar vad som sparas: nuvarande värde → nytt värde. Ett streck betyder att värdet saknas. En varning visar vad som hoppas över och varför. Ett enda blockerande fel stoppar hela importen.",
+    "En uppdatering visar vad som sparas: nuvarande värde → nytt värde. Ett streck betyder att värdet saknas. Varningar visar vad som hoppas över eller behöver kontrolleras. Om en möjlig dubblett hittas skapas ändå en ny hund om du bekräftar. Ett enda blockerande fel stoppar hela importen.",
   "admin.dogs.import.value.male": "Hane",
   "admin.dogs.import.value.female": "Tik",
+  "admin.dogs.import.value.unknown": "Okänt",
+  "admin.dogs.import.issue.POSSIBLE_EXISTING_DOG":
+    "En hund med samma namn kan redan finnas",
+  "admin.dogs.import.duplicate.title": "Kontrollera innan en ny hund skapas",
+  "admin.dogs.import.duplicate.source": "I Excel:",
+  "admin.dogs.import.duplicate.database": "I databasen:",
+  "admin.dogs.import.duplicate.matches": "Uppgifter som stämmer",
+  "admin.dogs.import.duplicate.notCompared":
+    "Uppgifter som inte kunde jämföras",
+  "admin.dogs.import.duplicate.missing.SOURCE": "saknas i Excel",
+  "admin.dogs.import.duplicate.missing.DATABASE": "saknas i databasen",
+  "admin.dogs.import.duplicate.missing.BOTH": "saknas i Excel och databasen",
+  "admin.dogs.import.duplicate.willCreate":
+    "Om du bekräftar skapas hunden i Excel som en ny hund.",
+  "admin.dogs.import.duplicate.nextStep":
+    "Om det är samma hund, lägg till Excels registreringsnummer som ett extra registreringsnummer för den befintliga hunden och granska förhandsvisningen igen. Om det är en annan hund kan du fortsätta.",
+  "admin.dogs.import.duplicate.checkFailed":
+    "Möjliga dubbletter kunde inte kontrolleras. Granska filen igen.",
   "admin.dogs.import.review.workbook": "Fil",
   "admin.dogs.import.issue.unknownColor":
     "Färgen kunde inte identifieras. Importen ändrar inte färgen.",
