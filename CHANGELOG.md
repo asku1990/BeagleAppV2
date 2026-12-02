@@ -14,14 +14,18 @@ This project uses a user-facing changelog format.
 
 ### Added
 
-- Koirarekisterituonnin esikatselu varoittaa samannimisistä tietokannan koirista
-  ennen uuden koiran luomista.
-
 ### Changed
 
 ### Fixed
 
 ### Removed
+
+## [1.2.3] - 2026-12-02
+
+### Added
+
+- Koirarekisterituonnin esikatselu varoittaa samannimisistä tietokannan koirista
+  ennen uuden koiran luomista.
 
 ## [1.2.2] - 2026-12-01
 
