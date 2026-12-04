@@ -337,6 +337,7 @@ export type {
   DogImportIssueCode,
   DogImportIssueSeverity,
   DogImportIssueValue,
+  DogImportPossibleDuplicate,
   DogImportResolution,
   AdminDogImportPreviewRow,
   AdminFinnishKennelClubImportPreviewResponse,

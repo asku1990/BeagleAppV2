@@ -28,16 +28,23 @@ Admins can import Finnish Kennel Club Beagle registrations at
    updates show which fields will be filled or replaced, including
    parent and breeder links. The update count is dogs, not fields. Filling a
    field and replacing an accepted value are both ordinary updates. Warnings
-   explain what is skipped: an unresolved color, an unsupported column, or an
-   extra worksheet. Workbook-wide issues appear above the rows. If there is a
-   blocker, correct the workbook or the affected record, then preview again.
-   A blocker prevents the entire import from being applied. The **Estävät**
-   filter lists the missing kennel names for the whole workbook above the
-   blocked rows.
+   explain skipped data or possible duplicate dogs. Workbook-wide issues appear
+   above the rows. If there is a blocker, correct the workbook or the affected
+   record, then preview again. A blocker prevents the entire import from being
+   applied. The **Estävät** filter lists the missing kennel names for the whole
+   workbook above the blocked rows.
    Each summary count opens its list. Warnings and blockers count individual
    issues (including workbook-wide ones); pedigree-only parents are listed
-   separately by registration and role and do not count as source rows.
-   Only unblocked source rows contribute to the planned parent count.
+   separately by registration and role and do not count as source rows. Only
+   unblocked source rows contribute to the planned parent count.
+   New-dog rows also show possible existing dogs with the same name when their
+   known birth date or sex does not conflict. Missing identity data is shown
+   as not compared. These non-blocking warnings do not change the import plan:
+   Apply still creates a new dog. If the candidate is the same dog, add the
+   workbook registration number as its secondary registration and preview
+   again. Name matching ignores case and surrounding whitespace only. If the
+   possible-duplicate lookup fails, the preview reports that check failure
+   instead of treating it as no matching dogs.
 3. Select **Jatka vahvistukseen** and confirm to apply the reviewed changes.
    The page shows a status while the import runs, followed by a success or
    error toast. Apply rechecks the reviewed plan inside the audited
@@ -57,7 +64,9 @@ reports success or failure in a toast.
 
 - Dogs are matched by registration number. A new registration creates a
   normal dog. An existing dog keeps its identity; conflicting identity data,
-  such as a different birth date or parent, can block the import.
+  such as a different birth date or parent, can block the import. The preview
+  warns about same-name candidates for new dogs but never links or updates
+  those candidates automatically.
 - Nonblank workbook values can update the registration date, origin, origin
   country, and tail text. `Väri` updates the canonical color only if it
   matches exactly one Finnish color label, ignoring case and surrounding

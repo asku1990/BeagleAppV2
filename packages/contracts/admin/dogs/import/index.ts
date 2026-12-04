@@ -6,6 +6,7 @@ export type {
   DogImportIssueCode,
   DogImportIssueSeverity,
   DogImportIssueValue,
+  DogImportPossibleDuplicate,
   DogImportResolution,
 } from "./types";
 export type {

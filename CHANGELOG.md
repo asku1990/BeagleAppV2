@@ -20,6 +20,17 @@ This project uses a user-facing changelog format.
 
 ### Removed
 
+## [1.2.3] - 2026-12-02
+
+### Added
+
+- Koirarekisterituonnin esikatselu varoittaa samannimisistä tietokannan koirista
+  ennen uuden koiran luomista.
+
+### Changed
+
+- Koiraprofiilissa näyttelytulosten ruostinkielistä käännöstä muutettu "skriftlig kritik" -> "skriftlig bedömning".
+
 ## [1.2.2] - 2026-12-01
 
 ### Changed

@@ -26,6 +26,7 @@ const issueLabelKeys = {
   UNSUPPORTED_COLUMN_IGNORED: "admin.dogs.import.issue.ignoredHeader",
   ADDITIONAL_SHEETS_IGNORED: "admin.dogs.import.issue.extraSheets",
   REGISTRATION_CANONICAL_COLLISION: "admin.dogs.import.issue.collision",
+  POSSIBLE_EXISTING_DOG: "admin.dogs.import.issue.POSSIBLE_EXISTING_DOG",
   SOURCE_FILE_UNREADABLE: "admin.dogs.import.issue.unreadable",
   SOURCE_RESOURCE_LIMIT_EXCEEDED: "admin.dogs.import.issue.limit",
   PARENT_SEX_CONFLICT: "admin.dogs.import.issue.PARENT_SEX_CONFLICT",
@@ -66,6 +67,80 @@ export function AdminDogImportPageClient() {
     const key = issueLabelKeys[code as keyof typeof issueLabelKeys];
     return key ? t(key) : code;
   };
+  const possibleDuplicateDetails = (
+    issue: AdminDogImportPreviewRow["issues"][number],
+  ) => {
+    const details = issue.possibleDuplicate;
+    if (!details) return null;
+    const formatSex = (sex: "MALE" | "FEMALE" | "UNKNOWN") =>
+      sex === "MALE"
+        ? t("admin.dogs.import.value.male")
+        : sex === "FEMALE"
+          ? t("admin.dogs.import.value.female")
+          : t("admin.dogs.import.value.unknown");
+    const formatDog = (dog: {
+      name: string;
+      registrationNo?: string;
+      registrationNos?: string[];
+      birthDate: string | null;
+      sex: "MALE" | "FEMALE" | "UNKNOWN";
+    }) => (
+      <ul className="list-inside list-disc">
+        <li>
+          {t(fieldLabels.name)}: {dog.name}
+        </li>
+        <li>
+          {t(fieldLabels.registrationNo)}:{" "}
+          {dog.registrationNo ??
+            (dog.registrationNos?.length
+              ? dog.registrationNos.join(", ")
+              : "—")}
+        </li>
+        <li>
+          {t(fieldLabels.birthDate)}: {dog.birthDate ?? "—"}
+        </li>
+        <li>
+          {t(fieldLabels.sex)}: {formatSex(dog.sex)}
+        </li>
+      </ul>
+    );
+    return (
+      <div className="mt-2 space-y-2">
+        <strong>{t("admin.dogs.import.duplicate.title")}</strong>
+        <div>
+          <strong>{t("admin.dogs.import.duplicate.source")}</strong>
+          {formatDog(details.source)}
+        </div>
+        <div>
+          <strong>{t("admin.dogs.import.duplicate.database")}</strong>
+          {formatDog(details.candidate)}
+        </div>
+        <p>
+          {t("admin.dogs.import.duplicate.matches")}:{" "}
+          {details.matchedFields
+            .map((field) => t(fieldLabels[field]))
+            .join(", ")}
+        </p>
+        {details.notComparedFields.length ? (
+          <div>
+            <p>{t("admin.dogs.import.duplicate.notCompared")}:</p>
+            <ul className="list-inside list-disc">
+              {details.notComparedFields.map(({ field, missingFrom }) => (
+                <li key={`${field}-${missingFrom}`}>
+                  {t(fieldLabels[field])} ·{" "}
+                  {t(
+                    `admin.dogs.import.duplicate.missing.${missingFrom}` as never,
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <p>{t("admin.dogs.import.duplicate.willCreate")}</p>
+        <p>{t("admin.dogs.import.duplicate.nextStep")}</p>
+      </div>
+    );
+  };
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] =
     useState<AdminFinnishKennelClubImportPreviewResponse | null>(null);
@@ -98,7 +173,12 @@ export function AdminDogImportPageClient() {
     setError(null);
     try {
       const response = await client.previewFinnishKennelClubImport(file);
-      if (!response.ok) return showError(response.error);
+      if (!response.ok)
+        return showError(
+          response.code === "POSSIBLE_DUPLICATE_CHECK_FAILED"
+            ? t("admin.dogs.import.duplicate.checkFailed")
+            : response.error,
+        );
       setPreview(response.data);
       setStep("review");
       if (response.data.issues.some((issue) => issue.severity === "BLOCKER")) {
@@ -352,25 +432,32 @@ export function AdminDogImportPageClient() {
                     </div>
                   ) : null}
                   {visibleIssues.map((issue, index) => (
-                    <p
+                    <div
                       key={`${issue.code}-${index}`}
                       className="rounded border p-2 text-sm"
                     >
-                      <strong>
-                        {issue.registrationNo ??
-                          t("admin.dogs.import.review.workbook")}
-                      </strong>
-                      {issue.sourceRowNumber !== null &&
-                        ` · ${t("admin.dogs.import.review.row")} ${issue.sourceRowNumber}`}
-                      {" · "}
-                      {issue.resolution === "CREATE_REFERENCE" && issue.field
-                        ? t(fieldLabels[issue.field])
-                        : issueLabel(issue.code)}
-                      {issue.currentValue != null &&
-                        ` · ${t("admin.dogs.import.review.current")}: ${issue.currentValue}`}
-                      {issue.incomingValue != null &&
-                        ` · ${t("admin.dogs.import.review.incoming")}: ${issue.incomingValue}`}
-                    </p>
+                      <div>
+                        <strong>
+                          {issue.registrationNo ??
+                            t("admin.dogs.import.review.workbook")}
+                        </strong>
+                        {issue.sourceRowNumber !== null &&
+                          ` · ${t("admin.dogs.import.review.row")} ${issue.sourceRowNumber}`}
+                        {" · "}
+                        {issue.resolution === "CREATE_REFERENCE" && issue.field
+                          ? t(fieldLabels[issue.field])
+                          : issueLabel(issue.code)}
+                        {issue.possibleDuplicate
+                          ? possibleDuplicateDetails(issue)
+                          : null}
+                        {!issue.possibleDuplicate && issue.currentValue != null
+                          ? ` · ${t("admin.dogs.import.review.current")}: ${issue.currentValue}`
+                          : null}
+                        {!issue.possibleDuplicate && issue.incomingValue != null
+                          ? ` · ${t("admin.dogs.import.review.incoming")}: ${issue.incomingValue}`
+                          : null}
+                      </div>
+                    </div>
                   ))}
                   <div className="divide-y text-sm">
                     {filteredRows.length === 0 && visibleIssues.length === 0 ? (
@@ -424,18 +511,29 @@ export function AdminDogImportPageClient() {
                               key={`${issue.code}-${index}`}
                               className="rounded bg-muted/40 p-2"
                             >
-                              <div className="font-medium">
-                                {issueLabel(issue.code)}
-                              </div>
-                              <div>
-                                {issue.field
-                                  ? t(fieldLabels[issue.field])
-                                  : "—"}
-                                : {t("admin.dogs.import.review.current")}{" "}
-                                {String(issue.currentValue ?? "-")} ·{" "}
-                                {t("admin.dogs.import.review.incoming")}{" "}
-                                {String(issue.incomingValue ?? "-")}
-                              </div>
+                              {issue.possibleDuplicate ? (
+                                <>
+                                  <div className="font-medium">
+                                    {issueLabel(issue.code)}
+                                  </div>
+                                  {possibleDuplicateDetails(issue)}
+                                </>
+                              ) : (
+                                <>
+                                  <div className="font-medium">
+                                    {issueLabel(issue.code)}
+                                  </div>
+                                  <div>
+                                    {issue.field
+                                      ? t(fieldLabels[issue.field])
+                                      : "—"}
+                                    : {t("admin.dogs.import.review.current")}{" "}
+                                    {String(issue.currentValue ?? "-")} ·{" "}
+                                    {t("admin.dogs.import.review.incoming")}{" "}
+                                    {String(issue.incomingValue ?? "-")}
+                                  </div>
+                                </>
+                              )}
                             </div>
                           ))}
                         </article>

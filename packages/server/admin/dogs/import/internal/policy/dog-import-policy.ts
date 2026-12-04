@@ -99,6 +99,7 @@ const rules: Record<DogImportIssueCode, RuleOptions> = {
   DOG_BREEDER_NOT_FOUND: blocker(),
   DOG_BREEDER_AMBIGUOUS: blocker(),
   DOG_BREEDER_LINK_CONFLICT: blocker(),
+  POSSIBLE_EXISTING_DOG: warning("IGNORE"),
   DOG_REGISTRATION_DATE_INVALID: blocker(),
   SOURCE_EMPTY_PRESERVED: info("KEEP_EXISTING"),
   PARENT_REGISTRATION_INVALID: blocker(),
@@ -117,7 +118,7 @@ const rules: Record<DogImportIssueCode, RuleOptions> = {
   PREVIEW_STALE: blocker(),
 };
 
-export const DOG_IMPORT_POLICY_VERSION = "4" as const;
+export const DOG_IMPORT_POLICY_VERSION = "5" as const;
 export const DOG_IMPORT_POLICY_DEFAULTS = Object.fromEntries(
   Object.entries(rules).map(([code, rule]) => [
     code,

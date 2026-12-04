@@ -5,6 +5,9 @@ import { findDogImportBreeders } from "./find-dog-import-breeders";
 
 const normalizeRegistrationNo = (value: string) =>
   value.trim().toLocaleUpperCase("fi-FI");
+// Match JavaScript trim(); PostgreSQL btrim() defaults to ordinary spaces only.
+const trimCharacters =
+  "\u0009\u000a\u000b\u000c\u000d\u0020\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff";
 
 export async function loadDogImportStateDb(
   registrationNos: readonly string[],
@@ -23,7 +26,8 @@ export async function loadDogImportStateDb(
     const batch = wantedValues.slice(offset, offset + 500);
     const matches = await db.$queryRaw<Array<{ id: string }>>(Prisma.sql`
       SELECT "id" FROM "DogRegistration"
-      WHERE upper(btrim("registrationNo")) = ANY(${batch}::text[])
+      WHERE upper(btrim("registrationNo", ${trimCharacters}))
+        = ANY(${batch}::text[])
     `);
     for (const match of matches) registrationIds.add(match.id);
   }
@@ -124,13 +128,15 @@ export async function loadDogImportStateDb(
         SELECT "id", "registrationNoSnapshot" AS "registrationNo"
         FROM "ShowEntry"
         WHERE "dogId" IS NULL
-          AND upper(btrim("registrationNoSnapshot")) = ANY(${batch}::text[])
+          AND upper(btrim("registrationNoSnapshot", ${trimCharacters}))
+            = ANY(${batch}::text[])
       `),
       db.$queryRaw<Array<{ id: string; registrationNo: string }>>(Prisma.sql`
         SELECT "id", "rekisterinumeroSnapshot" AS "registrationNo"
         FROM "TrialEntry"
         WHERE "dogId" IS NULL
-          AND upper(btrim("rekisterinumeroSnapshot")) = ANY(${batch}::text[])
+          AND upper(btrim("rekisterinumeroSnapshot", ${trimCharacters}))
+            = ANY(${batch}::text[])
       `),
     ]);
     for (const entry of showEntries) {

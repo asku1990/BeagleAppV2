@@ -20,7 +20,12 @@ describe("dog import policy", () => {
       resolution: "KEEP_EXISTING",
       overridable: true,
     });
-    expect(DOG_IMPORT_POLICY_VERSION).toBe("4");
+    expect(DOG_IMPORT_POLICY_DEFAULTS.POSSIBLE_EXISTING_DOG).toMatchObject({
+      severity: "WARNING",
+      resolution: "IGNORE",
+      overridable: true,
+    });
+    expect(DOG_IMPORT_POLICY_VERSION).toBe("5");
   });
 
   it("marks integrity rules as non-overridable", () => {
