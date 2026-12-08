@@ -16,6 +16,8 @@ This project uses a user-facing changelog format.
 
 ### Changed
 
+- Koiraprofiilissa kokeet ja näyttelyt näkyvät ennen sukupuuta.
+
 ### Fixed
 
 - Ajokokeen PDF-pöytäkirjan avaaminen katselimessa ei enää aiheuta palvelinvirhettä.

@@ -36,18 +36,18 @@ export function BeagleDogProfilePage({ profile }: BeagleDogProfilePageProps) {
       {profile.titles.length > 0 ? (
         <DogProfileTitlesCard rows={profile.titles} />
       ) : null}
+      {profile.trials.length > 0 ? (
+        <DogProfileTrialsCard dogId={profile.id} rows={profile.trials} />
+      ) : null}
+      {profile.shows.length > 0 ? (
+        <DogProfileShowsCard rows={profile.shows} />
+      ) : null}
       <DogProfileLineageCard profile={profile} />
       {profile.siblings.length > 0 ? (
         <DogProfileSiblingsCard profile={profile} />
       ) : null}
       {profile.litters.length > 0 ? (
         <DogProfileLittersCard profile={profile} />
-      ) : null}
-      {profile.shows.length > 0 ? (
-        <DogProfileShowsCard rows={profile.shows} />
-      ) : null}
-      {profile.trials.length > 0 ? (
-        <DogProfileTrialsCard dogId={profile.id} rows={profile.trials} />
       ) : null}
     </div>
   );
