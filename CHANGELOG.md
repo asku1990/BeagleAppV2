@@ -20,6 +20,17 @@ This project uses a user-facing changelog format.
 
 ### Removed
 
+## [1.2.4] - 2026-12-08
+
+### Changed
+
+- Koiraprofiilissa kokeet ja näyttelyt näkyvät ennen sukupuuta.
+
+### Fixed
+
+- Ajokokeen PDF-pöytäkirjan avaaminen katselimessa ei enää aiheuta palvelinvirhettä.
+- Osoite, jossa ei ole julkista koiraprofiilia, palauttaa HTTP 404 -vastauksen.
+
 ## [1.2.3] - 2026-12-02
 
 ### Added

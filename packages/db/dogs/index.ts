@@ -14,6 +14,7 @@ export {
   getBeagleDogProfileIdentityDb,
   type BeagleDogProfileIdentityDb,
 } from "./profile/get-beagle-dog-profile-identity";
+export { publicDogProfileExistsDb } from "./profile/public-dog-profile-exists";
 export {
   getAdminDogProfileDb,
   type AdminDogProfileDb,

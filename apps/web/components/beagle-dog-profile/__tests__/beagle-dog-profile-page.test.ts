@@ -187,13 +187,15 @@ describe("BeagleDogProfilePage", () => {
     expect(html).toContain("Ajometsan Aada");
     expect(html).toContain("FI-11/24");
     expect(html).not.toContain("dog.profile.page.backToSearch");
-    expect(html).toContain("dog.profile.card.details.title");
-    expect(html).toContain("dog.profile.card.titles.title");
-    expect(html).toContain("dog.profile.card.lineage.title");
-    expect(html).toContain("dog.profile.card.siblings.title");
-    expect(html).toContain("dog.profile.card.litters.title");
-    expect(html).toContain("dog.profile.card.shows.title");
-    expect(html).toContain("dog.profile.card.trials.title");
+    expect(html.match(/dog\.profile\.card\.\w+\.title/g)).toEqual([
+      "dog.profile.card.details.title",
+      "dog.profile.card.titles.title",
+      "dog.profile.card.trials.title",
+      "dog.profile.card.shows.title",
+      "dog.profile.card.lineage.title",
+      "dog.profile.card.siblings.title",
+      "dog.profile.card.litters.title",
+    ]);
     expect(html).toContain("dog.profile.litters.count.litters");
     expect(html).toContain("dog.profile.litters.count.puppies");
     expect(html).toContain("dog.profile.litters.col.registrationNo");

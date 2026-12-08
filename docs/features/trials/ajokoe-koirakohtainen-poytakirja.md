@@ -15,6 +15,8 @@ stops being a runtime-served file and becomes documentation-only source material
 The web app opens these PDFs through the stacked public page
 `/beagle/trials/pdf?trialEntryId=...`, while the PDF bytes still come from the
 API route `/api/trials/[trialEntryId]/pdf`.
+The PDF.js canvas viewer loads only in the browser so opening the page does not
+require PDF.js or native canvas bindings during server rendering.
 
 ## Tietoryhmät
 

@@ -85,6 +85,7 @@ export { getHomeStatisticsSnapshot, type HomeStatisticsSnapshot } from "./home";
 export {
   getBeagleDogProfileDb,
   getBeagleDogProfileIdentityDb,
+  publicDogProfileExistsDb,
   seedDogColorsDb,
   getNewestBeagleDogsDb,
   loadDogPedigreeAncestryDb,

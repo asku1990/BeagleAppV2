@@ -24,16 +24,20 @@ Developer notes for the public beagle dog profile feature.
 
 ## Data flow
 
-1. The page container fetches profile data through the public profile query/action path.
+1. Before rendering the profile page, the route checks the dog ID and public
+   status. Missing and reference-only dogs use the route's HTTP 404 response.
+   The page container fetches full profile data through the public profile
+   query/action path.
 2. The server dogs profile service combines:
    - base dog profile data from the dogs DB profile module
    - show rows from the shows domain
    - trial rows from the trials domain
-3. The web page renders details and lineage always, renders titles when title rows exist, and renders secondary cards conditionally by data (siblings, litters, shows, trials).
+3. Profile sections appear in this order: details, titles, trials, shows,
+   pedigree, siblings, and litters. Details and pedigree are always shown;
+   the other sections appear only when they have data.
 4. The compact trial card stays as the preview, and `Kokeet laaja` shows the full dog-scoped trial rows on a dedicated page. Detailed `Kokeet laaja` behavior is documented in `docs/features/trials/ajokokeet-laaja.md`.
-5. Siblings are resolved in DB from one reliable birth litter and rendered after lineage.
-6. Litters are rendered between siblings and result sections.
-7. Public inbreeding is calculated at read time from current pedigree data rather than from any stored legacy percentage.
+5. Siblings are resolved in DB from one reliable birth litter.
+6. Public inbreeding is calculated at read time from current pedigree data rather than from any stored legacy percentage.
 
 ## Current contract rules
 
