@@ -24,7 +24,10 @@ Developer notes for the public beagle dog profile feature.
 
 ## Data flow
 
-1. The page container fetches profile data through the public profile query/action path.
+1. Before rendering the profile page, the route checks the dog ID and public
+   status. Missing and reference-only dogs use the route's HTTP 404 response.
+   The page container fetches full profile data through the public profile
+   query/action path.
 2. The server dogs profile service combines:
    - base dog profile data from the dogs DB profile module
    - show rows from the shows domain

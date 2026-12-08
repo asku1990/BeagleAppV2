@@ -14,6 +14,7 @@ export {
   type DogsServiceLogContext,
 } from "./profile/get-beagle-dog-profile";
 export { getBeagleDogTrialsService } from "./profile/get-beagle-dog-trials";
+export { publicDogProfileExists } from "./profile/public-dog-profile-exists";
 export { parseDogId } from "./core";
 export {
   calculateInbreedingCoefficientForParentsPct,

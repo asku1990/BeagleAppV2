@@ -19,6 +19,7 @@ This project uses a user-facing changelog format.
 ### Fixed
 
 - Ajokokeen PDF-pöytäkirjan avaaminen katselimessa ei enää aiheuta palvelinvirhettä.
+- Osoite, jossa ei ole julkista koiraprofiilia, palauttaa HTTP 404 -vastauksen.
 
 ### Removed
 

@@ -33,7 +33,7 @@ export {
 } from "./admin";
 export { betterAuth } from "./auth";
 export { createDogsService, dogsService } from "./dogs";
-export { parseDogId } from "./dogs";
+export { parseDogId, publicDogProfileExists } from "./dogs";
 export {
   searchPublicVirtualPairingDogs,
   searchVirtualPairingDogs,
