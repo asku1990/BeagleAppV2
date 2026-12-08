@@ -5,6 +5,7 @@
     { "action": "shell", "resource": "git diff", "effect": "allow" },
     { "action": "shell", "resource": "git diff --cached", "effect": "allow" },
     { "action": "shell", "resource": "git status --short", "effect": "allow" },
+    { "action": "shell", "resource": "pnpm test", "effect": "allow" },
     { "action": "shell", "resource": "pnpm --filter @beagle/web test:unit", "effect": "allow" },
     { "action": "shell", "resource": "pnpm --filter @beagle/server test:unit", "effect": "allow" },
     { "action": "shell", "resource": "pnpm --filter @beagle/web test:unit read-dog-import-upload app/api/admin/dogs/import", "effect": "allow" },
