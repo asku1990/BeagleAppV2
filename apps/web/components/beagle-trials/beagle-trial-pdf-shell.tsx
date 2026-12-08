@@ -1,5 +1,15 @@
+"use client";
+
 import React from "react";
-import { BeagleTrialPdfCanvasStack } from "./beagle-trial-pdf-canvas-stack";
+import dynamic from "next/dynamic";
+
+const BeagleTrialPdfCanvasStack = dynamic(
+  () =>
+    import("./beagle-trial-pdf-canvas-stack").then(
+      (module) => module.BeagleTrialPdfCanvasStack,
+    ),
+  { ssr: false },
+);
 
 type BeagleTrialPdfShellItem = {
   trialEntryId: string;

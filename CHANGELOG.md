@@ -18,6 +18,8 @@ This project uses a user-facing changelog format.
 
 ### Fixed
 
+- Ajokokeen PDF-pöytäkirjan avaaminen katselimessa ei enää aiheuta palvelinvirhettä.
+
 ### Removed
 
 ## [1.2.3] - 2026-12-02
