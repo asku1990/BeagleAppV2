@@ -1,3 +1,5 @@
+// Loads the bounded ancestor graph used by pedigree calculations.
+import { Prisma } from "@prisma/client";
 import { prisma } from "@db/core/prisma";
 
 export type DogPedigreeAncestorDb = {
@@ -44,52 +46,40 @@ async function loadDogPedigreeAncestryFromFrontier(
   maxDepth: number,
   timings?: AncestryReadTimings,
 ): Promise<DogPedigreeAncestryDb> {
-  const nodes: Record<string, DogPedigreeAncestorDb> = {};
-  const visited = new Set<string>();
-  let frontier = initialFrontier;
-  let depth = 0;
-
-  while (frontier.length > 0 && depth <= maxDepth) {
-    const ids = [...new Set(frontier.filter((id) => !visited.has(id)))];
-    if (ids.length === 0) {
-      break;
-    }
-
-    const readStartedAt = performance.now();
-    const rows = await prisma.dog.findMany({
-      where: { id: { in: ids } },
-      select: {
-        id: true,
-        sireId: true,
-        damId: true,
-      },
-    });
-    if (timings) {
-      timings.queryCount += 1;
-      timings.readMs += performance.now() - readStartedAt;
-    }
-
-    const nextFrontier: string[] = [];
-    for (const row of rows) {
-      visited.add(row.id);
-      nodes[row.id] = {
-        id: row.id,
-        sireId: row.sireId,
-        damId: row.damId,
-      };
-
-      if (row.sireId && !visited.has(row.sireId)) {
-        nextFrontier.push(row.sireId);
-      }
-
-      if (row.damId && !visited.has(row.damId)) {
-        nextFrontier.push(row.damId);
-      }
-    }
-
-    frontier = nextFrontier;
-    depth += 1;
+  if (!Number.isFinite(maxDepth) || maxDepth < 0) {
+    return { rootId, nodes: {} };
   }
 
-  return { rootId, nodes };
+  // UNION collapses repeated ancestors at the same depth without storing paths.
+  const query = Prisma.sql`
+    WITH RECURSIVE ancestry AS (
+      SELECT dog."id", dog."sireId", dog."damId", 0 AS depth
+      FROM "Dog" AS dog
+      WHERE dog."id" IN (${Prisma.join(initialFrontier)})
+
+      UNION
+
+      SELECT parent."id", parent."sireId", parent."damId", ancestry.depth + 1
+      FROM ancestry
+      CROSS JOIN LATERAL (
+        VALUES (ancestry."sireId"), (ancestry."damId")
+      ) AS parent_link("id")
+      JOIN "Dog" AS parent ON parent."id" = parent_link."id"
+      WHERE ancestry.depth < ${Math.floor(maxDepth)}
+        AND parent_link."id" <> ''
+    )
+    SELECT DISTINCT "id", "sireId", "damId"
+    FROM ancestry
+  `;
+  const readStartedAt = performance.now();
+  const rows = await prisma.$queryRaw<DogPedigreeAncestorDb[]>(query);
+  if (timings) {
+    timings.queryCount += 1;
+    timings.readMs += performance.now() - readStartedAt;
+  }
+
+  return {
+    rootId,
+    nodes: Object.fromEntries(rows.map((row) => [row.id, row])),
+  };
 }

@@ -16,6 +16,8 @@ This project uses a user-facing changelog format.
 
 ### Changed
 
+- Koiraprofiilin ja virtuaaliparituksen sukutaulu haetaan yhdellä tietokantakyselyllä.
+
 ### Fixed
 
 ### Removed

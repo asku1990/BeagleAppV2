@@ -51,8 +51,13 @@ On 2026-12-09, three warm local requests for the same profile spent 101–106 ms
 in the service. The base read took 48–55 ms, the sibling read 16–20 ms, and
 16 ancestry reads took 29–32 ms in total. With one other profile loading
 concurrently, the same profile took 162–222 ms; the base read rose to
-103–127 ms and ancestry reads to 31–65 ms. These are local measurements;
-phase-level timings from Vercel develop and Azure are still pending.
+103–127 ms and ancestry reads to 31–65 ms.
+
+Before the ancestry optimization, 12 requests across two profiles on Vercel
+develop spent 2.80–4.51 s in the service. Their 16–18 ancestry reads took
+1.50–1.88 s in total. The base read took 0.76–0.89 s in six requests and
+2.23–2.38 s in the other six. Repeat the same profiles after deployment to
+measure the effect of this change separately from the base-read variation.
 
 - The [page route](<../../apps/web/app/(public)/beagle/dogs/%5BdogId%5D/page.tsx#L10>)
   checks public visibility before rendering. The
@@ -67,12 +72,12 @@ phase-level timings from Vercel develop and Azure are still pending.
   [profile service](../../packages/server/dogs/profile/get-beagle-dog-profile.ts#L174)
   waits for that reader to finish before starting show history, trial history
   and inbreeding concurrently.
-- The [ancestry reader](../../packages/db/dogs/core/pedigree-ancestry.ts#L33)
-  can run up to **18 sequential batched reads** when both parents are known
-  (depths 0–17, stopping when no new ancestors remain). It does not issue one
-  query per dog. Separate database round trips from the coefficient's CPU
-  time. The [depth](../../packages/server/dogs/core/inbreeding-ancestry-depth.ts#L1)
-  preserves legacy calculation semantics, so do not reduce it for speed.
+- The [ancestry reader](../../packages/db/dogs/core/pedigree-ancestry.ts#L42)
+  now walks the bounded pedigree in one recursive PostgreSQL read when
+  ancestry is needed. It replaces up to 18 sequential batched reads on the
+  public profile without changing the result shape or
+  [depth](../../packages/server/dogs/core/inbreeding-ancestry-depth.ts#L1).
+  Compare the ancestry read separately from the coefficient's CPU time.
 - The nested [Prisma selection](../../packages/db/dogs/profile/internal/profile-base-query.ts#L6)
   and full result histories are other candidates. Measure statements, returned
   rows and response bytes before narrowing fields, changing fetch order or

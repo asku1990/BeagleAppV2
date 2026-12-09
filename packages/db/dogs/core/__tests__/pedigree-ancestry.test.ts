@@ -1,19 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { dogFindManyMock, prismaMock } = vi.hoisted(() => {
-  const dogFindMany = vi.fn();
-  return {
-    dogFindManyMock: dogFindMany,
-    prismaMock: {
-      dog: {
-        findMany: dogFindMany,
-      },
-    },
-  };
-});
+const queryRawMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../../core/prisma", () => ({
-  prisma: prismaMock,
+  prisma: { $queryRaw: queryRawMock },
 }));
 
 import {
@@ -23,31 +13,26 @@ import {
 
 describe("loadDogPedigreeAncestryDb", () => {
   beforeEach(() => {
-    dogFindManyMock.mockReset();
+    queryRawMock.mockReset();
   });
 
-  it("loads ancestor nodes breadth-first until the frontier is empty", async () => {
-    dogFindManyMock
-      .mockResolvedValueOnce([{ id: "root", sireId: "sire", damId: "dam" }])
-      .mockResolvedValueOnce([
-        { id: "sire", sireId: "sire-parent", damId: null },
-        { id: "dam", sireId: null, damId: null },
-      ])
-      .mockResolvedValueOnce([
-        { id: "sire-parent", sireId: null, damId: null },
-      ]);
+  it("loads the graph in one parameterized read and records its timing", async () => {
+    queryRawMock.mockResolvedValue([
+      { id: "root", sireId: "sire", damId: "dam" },
+      { id: "sire", sireId: "sire-parent", damId: null },
+      { id: "dam", sireId: null, damId: null },
+      { id: "sire-parent", sireId: null, damId: null },
+    ]);
+    const timings = { queryCount: 0, readMs: 0 };
 
-    const result = await loadDogPedigreeAncestryDb("root", 10);
+    const result = await loadDogPedigreeAncestryDb("root", 10, timings);
 
-    expect(dogFindManyMock).toHaveBeenCalledTimes(3);
-    expect(dogFindManyMock).toHaveBeenNthCalledWith(1, {
-      where: { id: { in: ["root"] } },
-      select: { id: true, sireId: true, damId: true },
-    });
-    expect(dogFindManyMock).toHaveBeenNthCalledWith(2, {
-      where: { id: { in: ["sire", "dam"] } },
-      select: { id: true, sireId: true, damId: true },
-    });
+    expect(queryRawMock).toHaveBeenCalledTimes(1);
+    expect(queryRawMock).toHaveBeenCalledWith(
+      expect.objectContaining({ values: ["root", 10] }),
+    );
+    expect(timings.queryCount).toBe(1);
+    expect(timings.readMs).toBeGreaterThanOrEqual(0);
     expect(result).toEqual({
       rootId: "root",
       nodes: {
@@ -76,16 +61,18 @@ describe("loadDogPedigreeAncestryDb", () => {
   });
 
   it("loads both parent branches for virtual calculations", async () => {
-    dogFindManyMock
-      .mockResolvedValueOnce([
-        { id: "sire", sireId: "ancestor", damId: null },
-        { id: "dam", sireId: "ancestor", damId: null },
-      ])
-      .mockResolvedValueOnce([{ id: "ancestor", sireId: null, damId: null }]);
+    queryRawMock.mockResolvedValue([
+      { id: "sire", sireId: "ancestor", damId: null },
+      { id: "dam", sireId: "ancestor", damId: null },
+      { id: "ancestor", sireId: null, damId: null },
+    ]);
 
     const result = await loadDogPedigreeAncestryForParentsDb("sire", "dam", 9);
 
-    expect(dogFindManyMock).toHaveBeenCalledTimes(2);
+    expect(queryRawMock).toHaveBeenCalledTimes(1);
+    expect(queryRawMock).toHaveBeenCalledWith(
+      expect.objectContaining({ values: ["sire", "dam", 9] }),
+    );
     expect(result.rootId).toBe("sire:dam");
     expect(result.nodes.sire?.sireId).toBe("ancestor");
     expect(result.nodes.dam?.sireId).toBe("ancestor");
@@ -94,5 +81,25 @@ describe("loadDogPedigreeAncestryDb", () => {
       sireId: null,
       damId: null,
     });
+  });
+
+  it("returns an empty graph for a missing root", async () => {
+    queryRawMock.mockResolvedValue([]);
+
+    await expect(loadDogPedigreeAncestryDb("missing", 0)).resolves.toEqual({
+      rootId: "missing",
+      nodes: {},
+    });
+    expect(queryRawMock).toHaveBeenCalledWith(
+      expect.objectContaining({ values: ["missing", 0] }),
+    );
+  });
+
+  it("skips the database when the depth excludes the root", async () => {
+    await expect(loadDogPedigreeAncestryDb("root", -1)).resolves.toEqual({
+      rootId: "root",
+      nodes: {},
+    });
+    expect(queryRawMock).not.toHaveBeenCalled();
   });
 });
