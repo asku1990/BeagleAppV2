@@ -26,6 +26,15 @@ Use this format for new entries:
 
 ## Entries
 
+## 2026-12-08 - Measure dog profile and home statistics in Azure
+
+- Area: Public dog profile and home statistics.
+- Issue: Aggregate action durations do not identify which phase is slow.
+- Impact: Optimizing queries or changing caching without a baseline may not help.
+- Suggested fix: Follow the [production performance investigation](planning/production-performance-investigation.md).
+- Trigger to revisit: After the first couple of days of Azure logs from the release containing the PDF and profile HTTP status fixes.
+- Ticket: Unassigned follow-up.
+
 ## 2026-11-30 - Move shared kennel matching to dog core
 
 - Area: Admin kennel creation and dog registry import.

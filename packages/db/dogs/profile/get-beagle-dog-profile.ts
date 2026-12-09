@@ -34,8 +34,13 @@ export type {
 
 export async function getBeagleDogProfileDb(
   dogId: string,
+  timings?: { baseReadMs?: number; siblingReadMs?: number },
 ): Promise<BeagleDogProfileDb | null> {
+  const baseReadStartedAt = performance.now();
   const dog = await getDogProfileBaseRow(dogId);
+  if (timings) {
+    timings.baseReadMs = Math.round(performance.now() - baseReadStartedAt);
+  }
 
   if (!dog) {
     return null;
@@ -56,9 +61,15 @@ export async function getBeagleDogProfileDb(
     sire: dog.sire,
     dam: dog.dam,
   });
+  const siblingReadStartedAt = performance.now();
   const siblingCandidates = siblingContext
     ? await getSiblingCandidates(siblingContext)
     : [];
+  if (timings && siblingContext) {
+    timings.siblingReadMs = Math.round(
+      performance.now() - siblingReadStartedAt,
+    );
+  }
   const siblings = buildSiblings(siblingCandidates);
 
   return {

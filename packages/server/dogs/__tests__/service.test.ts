@@ -438,10 +438,14 @@ describe("dogs service", () => {
     const service = createDogsService();
     const result = await service.getBeagleDogProfile("dog1");
 
-    expect(getBeagleDogProfileDbMock).toHaveBeenCalledWith("dog1");
+    expect(getBeagleDogProfileDbMock).toHaveBeenCalledWith(
+      "dog1",
+      expect.any(Object),
+    );
     expect(loadDogPedigreeAncestryDbMock).toHaveBeenCalledWith(
       "dog1",
       getInbreedingAncestryLoadDepth(9),
+      expect.any(Object),
     );
     expect(calculateInbreedingCoefficientPctMock).toHaveBeenCalledWith(
       "dog1",
@@ -924,7 +928,10 @@ describe("dogs service", () => {
     const service = createDogsService();
     await service.getBeagleDogProfile(" dog-casing ");
 
-    expect(getBeagleDogProfileDbMock).toHaveBeenCalledWith("dog-casing");
+    expect(getBeagleDogProfileDbMock).toHaveBeenCalledWith(
+      "dog-casing",
+      expect.any(Object),
+    );
     expect(getBeagleShowsForDogDbMock).toHaveBeenCalledWith("dog-casing");
     expect(getBeagleTrialsForDogDbMock).toHaveBeenCalledWith("dog-casing");
   });

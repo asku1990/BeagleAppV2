@@ -11,11 +11,19 @@ export type DogPedigreeAncestryDb = {
   nodes: Record<string, DogPedigreeAncestorDb>;
 };
 
+type AncestryReadTimings = { queryCount: number; readMs: number };
+
 export async function loadDogPedigreeAncestryDb(
   rootId: string,
   maxDepth = 10,
+  timings?: AncestryReadTimings,
 ): Promise<DogPedigreeAncestryDb> {
-  return loadDogPedigreeAncestryFromFrontier(rootId, [rootId], maxDepth);
+  return loadDogPedigreeAncestryFromFrontier(
+    rootId,
+    [rootId],
+    maxDepth,
+    timings,
+  );
 }
 
 export async function loadDogPedigreeAncestryForParentsDb(
@@ -34,6 +42,7 @@ async function loadDogPedigreeAncestryFromFrontier(
   rootId: string,
   initialFrontier: string[],
   maxDepth: number,
+  timings?: AncestryReadTimings,
 ): Promise<DogPedigreeAncestryDb> {
   const nodes: Record<string, DogPedigreeAncestorDb> = {};
   const visited = new Set<string>();
@@ -46,6 +55,7 @@ async function loadDogPedigreeAncestryFromFrontier(
       break;
     }
 
+    const readStartedAt = performance.now();
     const rows = await prisma.dog.findMany({
       where: { id: { in: ids } },
       select: {
@@ -54,6 +64,10 @@ async function loadDogPedigreeAncestryFromFrontier(
         damId: true,
       },
     });
+    if (timings) {
+      timings.queryCount += 1;
+      timings.readMs += performance.now() - readStartedAt;
+    }
 
     const nextFrontier: string[] = [];
     for (const row of rows) {

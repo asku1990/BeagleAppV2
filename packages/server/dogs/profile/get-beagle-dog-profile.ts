@@ -127,20 +127,55 @@ function mapDogProfileFromDb(
   };
 }
 
+type ProfileTimings = {
+  baseReadMs?: number;
+  siblingReadMs?: number;
+  showHistoryMs?: number;
+  trialHistoryMs?: number;
+  ancestry?: { queryCount: number; readMs: number };
+  coefficientMs?: number;
+  mappingMs?: number;
+};
+
+async function timeHistoryRead<T>(
+  read: () => Promise<T>,
+  timings: ProfileTimings,
+  field: "showHistoryMs" | "trialHistoryMs",
+): Promise<T> {
+  const startedAt = performance.now();
+  const result = await read();
+  timings[field] = Math.round(performance.now() - startedAt);
+  return result;
+}
+
 async function calculateProfileInbreedingCoefficientPct(
   profile: BeagleDogProfileDb,
   parsedDogId: string,
+  timings: ProfileTimings,
 ): Promise<number | null> {
   if (!profile.sire || !profile.dam) {
     return null;
   }
 
+  const ancestryTimings = { queryCount: 0, readMs: 0 };
   const ancestry = await loadDogPedigreeAncestryDb(
     parsedDogId,
     getInbreedingAncestryLoadDepth(9),
+    ancestryTimings,
   );
+  timings.ancestry = {
+    queryCount: ancestryTimings.queryCount,
+    readMs: Math.round(ancestryTimings.readMs),
+  };
 
-  return calculateInbreedingCoefficientPct(parsedDogId, ancestry, 9);
+  const startedAt = performance.now();
+  const coefficient = calculateInbreedingCoefficientPct(
+    parsedDogId,
+    ancestry,
+    9,
+  );
+  timings.coefficientMs = Math.round(performance.now() - startedAt);
+  return coefficient;
 }
 
 export async function getBeagleDogProfileService(
@@ -171,14 +206,16 @@ export async function getBeagleDogProfileService(
     };
   }
 
+  const timings: ProfileTimings = {};
   try {
-    const profile = await getBeagleDogProfileDb(parsedDogId);
+    const profile = await getBeagleDogProfileDb(parsedDogId, timings);
     if (!profile) {
       log.info(
         {
           event: "not_found",
           dogId: parsedDogId,
           durationMs: Date.now() - startedAt,
+          timings,
         },
         "dog profile not found",
       );
@@ -189,29 +226,38 @@ export async function getBeagleDogProfileService(
     }
 
     const [inbreedingCoefficientPct, shows, trials] = await Promise.all([
-      calculateProfileInbreedingCoefficientPct(profile, parsedDogId),
-      getBeagleShowsForDogDb(parsedDogId),
-      getBeagleTrialsForDogDb(parsedDogId),
+      calculateProfileInbreedingCoefficientPct(profile, parsedDogId, timings),
+      timeHistoryRead(
+        () => getBeagleShowsForDogDb(parsedDogId),
+        timings,
+        "showHistoryMs",
+      ),
+      timeHistoryRead(
+        () => getBeagleTrialsForDogDb(parsedDogId),
+        timings,
+        "trialHistoryMs",
+      ),
     ]);
+    const mappingStartedAt = performance.now();
+    const data = mapDogProfileFromDb(
+      profile,
+      shows,
+      trials,
+      inbreedingCoefficientPct,
+    );
+    timings.mappingMs = Math.round(performance.now() - mappingStartedAt);
     log.info(
       {
         event: "success",
         dogId: parsedDogId,
         durationMs: Date.now() - startedAt,
+        timings,
       },
       "dog profile fetch succeeded",
     );
     return {
       status: 200,
-      body: {
-        ok: true,
-        data: mapDogProfileFromDb(
-          profile,
-          shows,
-          trials,
-          inbreedingCoefficientPct,
-        ),
-      },
+      body: { ok: true, data },
     };
   } catch (error) {
     log.error(
