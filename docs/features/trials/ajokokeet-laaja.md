@@ -10,7 +10,7 @@ Developer notes for the public dog-specific `Kokeet laaja` page.
 
 ## Data flow
 
-1. The web route `/beagle/dogs/[dogId]/kokeet-laaja` loads `/api/beagle/dogs/[dogId]/trials`.
+1. The web route `/beagle/dogs/[dogId]/kokeet-laaja` uses the same server-side visibility check as the dog profile. If the dog is missing or not public, the page returns 404 before loading `/api/beagle/dogs/[dogId]/trials`.
 2. `packages/server` resolves the dog identity and dog-scoped trial rows.
 3. `packages/db` loads summary source rows for the selected dog and grouped `KOKO ROTU` aggregates.
 4. `packages/server` builds the `BeagleDogTrialsSummaryDto`.
@@ -18,7 +18,7 @@ Developer notes for the public dog-specific `Kokeet laaja` page.
 
 The public trial result is formatted in `packages/server` from the stored prize code and status. An interrupted entry with a result keeps that result and adds `(K)` (for example `Beaj 0 (K)`); withdrawn and excluded entries keep the existing `L` and `S` markers. The compact dog trial card and the trial event detail list use the same formatting, including their copy-to-clipboard output.
 
-The dog profile only links to `Kokeet laaja` when trial rows exist. The direct page/API path still returns a valid empty summary for dogs with no trials.
+The dog profile only links to `Kokeet laaja` when trial rows exist. The direct page/API path still returns a valid empty summary for public dogs with no trials.
 
 ## LT/Era Stats
 

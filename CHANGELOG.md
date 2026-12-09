@@ -20,6 +20,12 @@ This project uses a user-facing changelog format.
 
 ### Removed
 
+## [1.2.7] - 2026-12-09
+
+### Fixed
+
+- Kokeet laaja -sivu näyttää koiraprofiilin tapaan heti ilmoituksen ”Koiraa ei löytynyt”, jos koiraa ei ole tai sen profiili ei ole julkinen.
+
 ## [1.2.6] - 2026-12-09
 
 ### Changed

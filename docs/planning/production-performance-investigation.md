@@ -1,10 +1,9 @@
 # Production performance investigation
 
-Status (2026-12-09): the single-query ancestry change is verified in Vercel
-develop and in the first Azure log sample (39 of 39 completed profile reads
-reported one ancestry query). A longer Azure baseline is pending. The separate
-offspring change has local parity and SQL-count measurements; its develop
-latency comparison is pending.
+Status (2026-12-09): 1.2.5 shipped the single-query ancestry read. Azure 1.2.6
+now includes the batched offspring and display-pedigree reads. The first
+post-release Azure window shows fewer slow requests than the historical
+sample. Monitor for 2–3 days before deciding whether to optimize siblings.
 
 ## What we know
 
@@ -49,7 +48,7 @@ not the cost of the new lookup.
 
 | Priority | Measure first                                                                                     |
 | -------- | ------------------------------------------------------------------------------------------------- |
-| High     | Verify the ancestry change in Azure; then reduce work in the public profile's offspring read      |
+| High     | Monitor Azure 1.2.6 request durations and errors against comparable pre-release windows           |
 | Medium   | Public profile existence lookup, Prisma result size, home aggregations and browser cache behavior |
 | Low      | Additional indexes unless a measured query plan shows a gap                                       |
 
@@ -138,11 +137,32 @@ across repeats and do not establish a latency improvement. The counts cover
 the base read including offspring, not sibling reads, result histories, or
 the ancestry read.
 
-Before merging, check full response parity for the two baseline profiles, the
-slow profiles above, and a dog with many offspring. In develop, measure
-statement count, base read and profile action times under the same isolated
-and concurrent loads. Compare rows read for the high-offspring case as well.
-Keep the change only if the measured workload improves with the same results.
+### Develop verification for 1.2.6
+
+The display-pedigree comparison alternated the previous and new deployments,
+with six isolated requests per version for each of the three profiles above.
+All 36 profile actions returned HTTP 200 and the complete profile payloads
+matched, including the three displayed generations. The
+`identityAndPedigree` phase dropped from 32 to 5 statements. With both
+optimizations, the whole base read went from the original 66 statements to
+6 without offspring or 12 with 19 puppies. Browser action medians improved
+by 0.35–0.47 s for two dogs and increased by 0.05 s for the third. The
+concurrent-load and high-offspring row-count comparisons were not run.
+
+The subsequent sibling diagnostic measured 17 statements in each of nine
+develop requests. For the same dog (`…2wgfh`), sibling lookup took 389 ms
+with reused connections and 970–973 ms when three new connections were
+opened. This identifies a follow-up; it does not establish Azure's
+connection behavior.
+
+### First Azure window after 1.2.6
+
+The December 9 export (14:52–17:17 UTC) contained 189 successful profile
+actions and no logged profile errors. The P95 was 1.57 s, the slowest action
+took 2.16 s, and none took 5 s or more. The two slowest requests spent
+827 ms and 957 ms in sibling lookup. Detailed driver diagnostics were off
+as planned. This short window and the earlier Azure spike sample cover
+different traffic; they do not isolate the effect of 1.2.6.
 
 ### Other profile considerations
 
@@ -153,10 +173,10 @@ Keep the change only if the measured workload improves with the same results.
   lookup to the document request; the browser still loads the full profile
   separately. For a missing public profile the page returns 404 before that
   full load. Measure this query separately from the profile action.
-- The [base profile reader](../../packages/db/dogs/profile/get-beagle-dog-profile.ts#L40)
+- The [base profile reader](../../packages/db/dogs/profile/get-beagle-dog-profile.ts#L41)
   loads the dog, display pedigree and descendants, then fetches siblings when
   there is enough information. The
-  [profile service](../../packages/server/dogs/profile/get-beagle-dog-profile.ts#L179)
+  [profile service](../../packages/server/dogs/profile/get-beagle-dog-profile.ts#L105)
   waits for that reader to finish before starting show history, trial history
   and inbreeding concurrently.
 - The [ancestry reader](../../packages/db/dogs/core/pedigree-ancestry.ts#L42)
@@ -165,7 +185,8 @@ Keep the change only if the measured workload improves with the same results.
   public profile without changing the result shape or
   [depth](../../packages/server/dogs/core/inbreeding-ancestry-depth.ts#L1).
   Compare the ancestry read separately from the coefficient's CPU time.
-- Display pedigree and full result histories are later candidates. Measure
+- Sibling lookup is the next optimization candidate if slow requests recur.
+  Full result histories can be investigated separately if they dominate. Measure
   statements, returned rows and response bytes before narrowing fields or
   changing fetch order. The [schema](../../packages/db/prisma/schema.prisma#L211)
   already indexes the dog ID, parent IDs, status and birth date. The browser's
@@ -200,15 +221,15 @@ warm server or database connection before proposing a shared cache.
 
 ## How to resume after the Azure release
 
-1. Review the ancestry change across public profile, admin profile and virtual
-   pairing before release. To run the read-only PostgreSQL ancestry fixture
-   during the test suite, point `DOG_PEDIGREE_TEST_DATABASE_URL` at a local
-   test database. Leave `BEAGLE_PROFILE_BASE_DB_TIMINGS` unset in Azure; the
-   existing `timings` fields are sufficient. After deployment, collect 2–3
-   days of Azure logs and check the ancestry query count and profile timings.
-   Keep that baseline before changing offspring reads. Confirm PDF viewer
-   behavior separately in the browser. Redact secrets and personal data before
-   sharing exports.
+To run the PostgreSQL pedigree fixtures, point
+`DOG_PEDIGREE_TEST_DATABASE_URL` at a local test database.
+
+1. Collect 2–3 days of Azure 1.2.6 logs and compare with the available
+   pre-release windows. Use 1.2.5 as the baseline for the combined offspring
+   and display-pedigree release where its logs are available. Leave
+   `BEAGLE_PROFILE_BASE_DB_TIMINGS` unset in Azure and use the existing
+   `timings` fields. Confirm PDF viewer behavior separately in the browser.
+   Redact secrets and personal data before sharing exports.
 2. Record the deployed version and log window. For each operation, report the
    sample size (N), mean, median (P50), P95, P99 when the sample is large enough,
    maximum and failed-operation count. Mark percentiles unavailable for sparse
@@ -242,9 +263,12 @@ warm server or database connection before proposing a shared cache.
 4. Compare query plans on representative data where database work dominates.
    Separate warm connection reuse from requests that opened new connections.
    Use the same data and concurrency for before/after runs. Leave pool settings
-   and deployment regions unchanged during the offspring query comparison.
-5. Improve one measured bottleneck at a time. No infrastructure scaling is
-   supported by the current evidence.
+   and deployment regions unchanged during the comparison.
+5. If slow profiles recur and sibling lookup consistently accounts for much
+   of the latency, benchmark a separate sibling batching change. Compare full
+   profile responses and latency on the same isolated and concurrent loads
+   before merging. No infrastructure scaling is supported by the current
+   evidence.
 
 ## Acceptance criteria for an optimization
 
