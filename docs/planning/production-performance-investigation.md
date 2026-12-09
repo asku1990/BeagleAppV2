@@ -59,6 +59,10 @@ develop spent 2.80–4.51 s in the service. Their 16–18 ancestry reads took
 2.23–2.38 s in the other six. Repeat the same profiles after deployment to
 measure the effect of this change separately from the base-read variation.
 
+With the base-read diagnostic enabled locally, both profiles issued 66 SQL
+statements per base read. This is a statement count for one Prisma `findFirst`,
+not 66 sequential network round trips; the driver can run statements in parallel.
+
 - The [page route](<../../apps/web/app/(public)/beagle/dogs/%5BdogId%5D/page.tsx#L10>)
   checks public visibility before rendering. The
   [existence query](../../packages/db/dogs/profile/public-dog-profile-exists.ts#L4)
@@ -131,6 +135,14 @@ warm server or database connection before proposing a shared cache.
    Ancestry read time is measured around Prisma calls and includes connection
    waits; it is not PostgreSQL execution time. Measure the profile document
    existence lookup and the home statistics aggregates separately if needed.
+   To investigate the base read, set `BEAGLE_PROFILE_BASE_DB_TIMINGS=1` on the
+   develop deployment and redeploy. The `timings.baseReadDb` field records the
+   SQL statement count, per-statement PostgreSQL driver elapsed times, and
+   separate checkout times for reused and newly opened connections. New
+   connection checkout includes any pool wait and connection setup; it does
+   not isolate the handshake. Query duration includes network and driver time,
+   excludes pool checkout, and may overlap with other statements. The
+   diagnostic does not record SQL text, arguments, or connection details.
 4. If database time dominates, compare query plans on representative data and
    measure connection acquisition separately from execution. The
    [Prisma adapter](../../packages/db/core/prisma.ts#L1) uses a PostgreSQL

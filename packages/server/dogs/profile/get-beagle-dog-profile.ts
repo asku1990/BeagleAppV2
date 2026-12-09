@@ -127,9 +127,9 @@ function mapDogProfileFromDb(
   };
 }
 
-type ProfileTimings = {
-  baseReadMs?: number;
-  siblingReadMs?: number;
+type ProfileTimings = NonNullable<
+  Parameters<typeof getBeagleDogProfileDb>[1]
+> & {
   showHistoryMs?: number;
   trialHistoryMs?: number;
   ancestry?: { queryCount: number; readMs: number };

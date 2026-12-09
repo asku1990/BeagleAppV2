@@ -1,0 +1,114 @@
+// Times PostgreSQL I/O only while the profile base reader is in scope.
+import { AsyncLocalStorage } from "node:async_hooks";
+import { PrismaPg } from "@prisma/adapter-pg";
+
+export type ProfileBaseDbTimings = {
+  queryMs: number[];
+  reusedConnectionAcquireMs: number[];
+  newConnectionAcquireMs: number[];
+};
+
+const timingScope = new AsyncLocalStorage<ProfileBaseDbTimings | undefined>();
+
+export const profileBaseDbTimingsEnabled =
+  process.env.BEAGLE_PROFILE_BASE_DB_TIMINGS === "1";
+
+export function withProfileBaseDbTimings<T>(
+  timings: ProfileBaseDbTimings,
+  read: () => T,
+): T {
+  return timingScope.run(timings, read);
+}
+
+type PgClient = {
+  query(...args: unknown[]): unknown;
+};
+
+type ReleaseClient = (error?: Error | boolean) => void;
+type ConnectCallback = (
+  error?: Error | null,
+  client?: PgClient,
+  release?: ReleaseClient,
+) => void;
+
+type PgPool = {
+  on(event: "connect", listener: (client: PgClient) => void): void;
+  connect(): Promise<PgClient>;
+  connect(callback: ConnectCallback): void;
+};
+
+function elapsedMs(startedAt: number): number {
+  return Math.round((performance.now() - startedAt) * 10) / 10;
+}
+
+function timeClientQueries(client: PgClient): void {
+  const query = client.query.bind(client);
+  client.query = (...args) => {
+    const timings = timingScope.getStore();
+    if (!timings) {
+      return query(...args);
+    }
+
+    const startedAt = performance.now();
+    const record = () => timings.queryMs.push(elapsedMs(startedAt));
+    const callbackIndex = args.length - 1;
+    const callback = args[callbackIndex];
+    if (typeof callback === "function") {
+      args[callbackIndex] = function (this: unknown, ...results: unknown[]) {
+        record();
+        return Reflect.apply(callback, this, results);
+      };
+      return query(...args);
+    }
+
+    const result = query(...args);
+    return result instanceof Promise ? result.finally(record) : result;
+  };
+}
+
+function timePoolAcquisitions(pool: PgPool): void {
+  const newClients = new WeakSet<PgClient>();
+  const connect = pool.connect.bind(pool);
+  pool.on("connect", (client) => {
+    newClients.add(client);
+    timeClientQueries(client);
+  });
+
+  function connectWithTimings(): Promise<PgClient>;
+  function connectWithTimings(callback: ConnectCallback): void;
+  function connectWithTimings(callback?: ConnectCallback) {
+    const timings = timingScope.getStore();
+    const startedAt = timings ? performance.now() : 0;
+    const record = (client: PgClient) => {
+      const isNew = newClients.delete(client);
+      if (timings) {
+        const samples = isNew
+          ? timings.newConnectionAcquireMs
+          : timings.reusedConnectionAcquireMs;
+        samples.push(elapsedMs(startedAt));
+      }
+    };
+
+    if (!callback) {
+      return connect().then((client) => {
+        record(client);
+        return client;
+      });
+    }
+
+    connect((error, client, release) => {
+      if (client) record(client);
+      // pg can serve a queued checkout from another request's release callback.
+      timingScope.run(timings, callback, error, client, release);
+    });
+  }
+  pool.connect = connectWithTimings;
+}
+
+export class ProfileTimedPrismaPg extends PrismaPg {
+  override async connect() {
+    const adapter = await super.connect();
+    timePoolAcquisitions(adapter.underlyingDriver());
+    return adapter;
+  }
+}
