@@ -4,6 +4,7 @@ import {
   profileBaseDbTimingsEnabled,
   withProfileBaseDbTimings,
   type ProfileBaseDbTimings,
+  type ProfileDbIoTimings,
 } from "@db/core/profile-base-db-timings";
 import {
   buildLitters,
@@ -48,23 +49,27 @@ async function readProfileBase(dogId: string) {
   return { dog, offspring };
 }
 
+function createDbIoTimings(): ProfileDbIoTimings {
+  return {
+    queryMs: [],
+    reusedConnectionAcquireMs: [],
+    newConnectionAcquireMs: [],
+  };
+}
+
 export async function getBeagleDogProfileDb(
   dogId: string,
   timings?: {
     baseReadMs?: number;
     baseReadDb?: ProfileBaseDbTimings & { queryCount: number };
     siblingReadMs?: number;
+    siblingReadDb?: ProfileDbIoTimings & { queryCount: number };
   },
 ): Promise<BeagleDogProfileDb | null> {
   const baseReadStartedAt = performance.now();
   const baseReadDb: ProfileBaseDbTimings | undefined =
     timings && profileBaseDbTimingsEnabled
-      ? {
-          queryMs: [],
-          reusedConnectionAcquireMs: [],
-          newConnectionAcquireMs: [],
-          phases: {},
-        }
+      ? { ...createDbIoTimings(), phases: {} }
       : undefined;
   const base = await withProfileBaseDbTimings(baseReadDb, () =>
     readProfileBase(dogId),
@@ -99,14 +104,24 @@ export async function getBeagleDogProfileDb(
     sire: dog.sire,
     dam: dog.dam,
   });
+  const siblingReadDb =
+    baseReadDb && siblingContext ? createDbIoTimings() : undefined;
   const siblingReadStartedAt = performance.now();
   const siblingCandidates = siblingContext
-    ? await getSiblingCandidates(siblingContext)
+    ? await withProfileBaseDbTimings(siblingReadDb, () =>
+        getSiblingCandidates(siblingContext),
+      )
     : [];
   if (timings && siblingContext) {
     timings.siblingReadMs = Math.round(
       performance.now() - siblingReadStartedAt,
     );
+    if (siblingReadDb) {
+      timings.siblingReadDb = {
+        ...siblingReadDb,
+        queryCount: siblingReadDb.queryMs.length,
+      };
+    }
   }
   const siblings = buildSiblings(siblingCandidates);
 

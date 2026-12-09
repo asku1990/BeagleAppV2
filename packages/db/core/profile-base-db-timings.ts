@@ -1,4 +1,4 @@
-// Times PostgreSQL I/O only while the profile base reader is in scope.
+// Times PostgreSQL I/O only during explicitly measured profile reads.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { PrismaPg } from "@prisma/adapter-pg";
 
@@ -9,10 +9,13 @@ type ProfileBaseReadPhase =
   | "grandchildren"
   | "coParents";
 
-export type ProfileBaseDbTimings = {
+export type ProfileDbIoTimings = {
   queryMs: number[];
   reusedConnectionAcquireMs: number[];
   newConnectionAcquireMs: number[];
+};
+
+export type ProfileBaseDbTimings = ProfileDbIoTimings & {
   phases: Partial<
     Record<
       ProfileBaseReadPhase,
@@ -21,13 +24,19 @@ export type ProfileBaseDbTimings = {
   >;
 };
 
-const timingScope = new AsyncLocalStorage<ProfileBaseDbTimings | undefined>();
+const timingScope = new AsyncLocalStorage<
+  ProfileBaseDbTimings | ProfileDbIoTimings | undefined
+>();
 
 export const profileBaseDbTimingsEnabled =
   process.env.BEAGLE_PROFILE_BASE_DB_TIMINGS === "1";
 
 export async function withProfileBaseDbTimings<T>(
-  scope: ProfileBaseDbTimings | ProfileBaseReadPhase | undefined,
+  scope:
+    | ProfileBaseDbTimings
+    | ProfileDbIoTimings
+    | ProfileBaseReadPhase
+    | undefined,
   read: () => PromiseLike<T>,
 ): Promise<T> {
   if (typeof scope !== "string") {
@@ -35,7 +44,7 @@ export async function withProfileBaseDbTimings<T>(
   }
 
   const timings = timingScope.getStore();
-  if (!timings) return read();
+  if (!timings || !("phases" in timings)) return read();
 
   const startedAt = performance.now();
   const queryCount = timings.queryMs.length;

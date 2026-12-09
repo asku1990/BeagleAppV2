@@ -222,20 +222,23 @@ warm server or database connection before proposing a shared cache.
    Ancestry read time is measured around Prisma calls and includes connection
    waits; it is not PostgreSQL execution time. Measure the profile document
    existence lookup and the home statistics aggregates separately if needed.
-   To investigate the base read, set `BEAGLE_PROFILE_BASE_DB_TIMINGS=1` on the
-   develop deployment and redeploy. The `timings.baseReadDb` field records the
-   SQL statement count, per-statement PostgreSQL driver elapsed times, and
-   separate checkout times for reused and newly opened connections. New
-   connection checkout includes any pool wait and connection setup; it does
-   not isolate the handshake. Query duration includes network and driver time,
+   To investigate the base and sibling reads, set
+   `BEAGLE_PROFILE_BASE_DB_TIMINGS=1` on the develop deployment and redeploy.
+   In the same success event, `timings.baseReadDb` and
+   `timings.siblingReadDb` separately record the SQL statement count,
+   per-statement PostgreSQL driver elapsed times, and separate checkout
+   times for reused and newly opened connections. `siblingReadDb` is present
+   only when the sibling candidate lookup runs. New connection checkout
+   includes any pool wait and connection setup; it does not isolate the
+   handshake. Query duration includes network and driver time,
    excludes pool checkout, and may overlap with other statements. The
    diagnostic does not record SQL text, arguments, or connection details.
    `timings.baseReadDb.phases` breaks the base read into `identityAndPedigree`,
    `offspringProbe`, `puppyDetails`, `grandchildren`, and `coParents`. Each phase
    records elapsed wall time (`durationMs`), SQL statement count (`queryCount`),
    and new connection checkouts (`newConnectionCount`). A missing phase was
-   skipped. Start the comparison with `…2wgfh` and `…ifo4u`, and group requests
-   with no new connections separately.
+   skipped. Start the comparison with `…2wgfh` and `…ifo4u`, and group
+   requests by new connections in the read being compared.
 4. Compare query plans on representative data where database work dominates.
    Separate warm connection reuse from requests that opened new connections.
    Use the same data and concurrency for before/after runs. Leave pool settings

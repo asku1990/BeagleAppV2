@@ -67,7 +67,7 @@ describe("profile base database timings", () => {
     expect(second.newConnectionAcquireMs).toHaveLength(0);
   });
 
-  it("measures promise queries and does not count an earlier checkout as new", async () => {
+  it("measures promise queries separately for base and sibling reads", async () => {
     const client = { query: vi.fn(async () => ["row"]) };
     const pool = Object.assign(new EventEmitter(), {
       connect: vi.fn<() => Promise<typeof client>>(),
@@ -84,14 +84,27 @@ describe("profile base database timings", () => {
     await earlier.query();
 
     const timings = createTimings();
+    const siblingTimings = {
+      queryMs: [],
+      reusedConnectionAcquireMs: [],
+      newConnectionAcquireMs: [],
+    };
     const result = await withProfileBaseDbTimings(timings, () =>
       withProfileBaseDbTimings("identityAndPedigree", async () => {
         const connection = await pool.connect();
         return connection.query();
       }),
     );
+    const siblings = await withProfileBaseDbTimings(
+      siblingTimings,
+      async () => {
+        const connection = await pool.connect();
+        return connection.query();
+      },
+    );
 
     expect(result).toEqual(["row"]);
+    expect(siblings).toEqual(["row"]);
     expect(timings.queryMs).toHaveLength(1);
     expect(timings.reusedConnectionAcquireMs).toHaveLength(1);
     expect(timings.newConnectionAcquireMs).toHaveLength(0);
@@ -102,5 +115,8 @@ describe("profile base database timings", () => {
         newConnectionCount: 0,
       },
     });
+    expect(siblingTimings.queryMs).toHaveLength(1);
+    expect(siblingTimings.reusedConnectionAcquireMs).toHaveLength(1);
+    expect(siblingTimings.newConnectionAcquireMs).toHaveLength(0);
   });
 });
