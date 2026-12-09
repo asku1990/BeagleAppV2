@@ -16,6 +16,8 @@ This project uses a user-facing changelog format.
 
 ### Changed
 
+- Koiraprofiilin kolmipolvinen sukutaulu haetaan yhdellä tietokantakyselyllä. Näytettävä sukutaulu säilyy ennallaan.
+
 - Julkisen koiraprofiilin jälkeläistiedot haetaan erissä, jotta profiilin avaaminen vaatii vähemmän tietokantakyselyitä.
 
 ### Fixed

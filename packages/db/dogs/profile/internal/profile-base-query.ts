@@ -1,50 +1,13 @@
 // Fetches the public dog's identity, titles, and display pedigree.
 import { prisma } from "@db/core/prisma";
 import { DogStatus } from "@prisma/client";
+import { getProfilePedigreeParents } from "./profile-pedigree-query";
 
 export async function getDogProfileBaseRow(dogId: string) {
-  return prisma.dog.findFirst({
+  const dog = await prisma.dog.findFirst({
     where: { id: dogId, status: DogStatus.NORMAL },
     include: {
       registrations: true,
-      sire: {
-        include: {
-          registrations: true,
-          sire: {
-            include: {
-              registrations: true,
-              sire: { include: { registrations: true } },
-              dam: { include: { registrations: true } },
-            },
-          },
-          dam: {
-            include: {
-              registrations: true,
-              sire: { include: { registrations: true } },
-              dam: { include: { registrations: true } },
-            },
-          },
-        },
-      },
-      dam: {
-        include: {
-          registrations: true,
-          sire: {
-            include: {
-              registrations: true,
-              sire: { include: { registrations: true } },
-              dam: { include: { registrations: true } },
-            },
-          },
-          dam: {
-            include: {
-              registrations: true,
-              sire: { include: { registrations: true } },
-              dam: { include: { registrations: true } },
-            },
-          },
-        },
-      },
       titles: {
         select: {
           awardedOn: true,
@@ -67,6 +30,10 @@ export async function getDogProfileBaseRow(dogId: string) {
       },
     },
   });
+  if (!dog) return null;
+
+  const parents = await getProfilePedigreeParents(dog.sireId, dog.damId);
+  return { ...dog, ...parents };
 }
 
 export type DogProfileBaseRow = NonNullable<

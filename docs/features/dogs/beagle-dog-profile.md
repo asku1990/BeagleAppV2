@@ -36,6 +36,8 @@ Developer notes for the public beagle dog profile feature.
    The base reader checks public visibility, then looks up direct public offspring
    in both parent roles. If any exist, it loads row details, the next generation,
    and co-parents in batches before applying the existing litter grouping rules.
+   The displayed three-generation pedigree reads distinct ancestor records in
+   one bounded query and rebuilds each branch in its original position.
 
 3. Profile sections appear in this order: details, titles, trials, shows,
    pedigree, siblings, and litters. Details and pedigree are always shown;
