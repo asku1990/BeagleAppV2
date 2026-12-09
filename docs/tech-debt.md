@@ -26,13 +26,13 @@ Use this format for new entries:
 
 ## Entries
 
-## 2026-12-09 - Benchmark batched public dog profile offspring reads
+## 2026-12-09 - Batch public dog profile sibling reads
 
-- Area: Public dog profile base query.
-- Issue: The two offspring branches accounted for 34 of 66 SQL statements on both measured profiles.
-- Impact: The repeated relation reads add database round trips and connection demand.
-- Suggested fix: Verify response parity and the SQL count and latency of the batched reader. See [the benchmark plan](planning/production-performance-investigation.md#batch-public-profile-offspring-reads).
-- Trigger to revisit: Before merging the batched reader, after recording the longer Azure ancestry baseline.
+- Area: Public dog profile sibling lookup.
+- Issue: The nested sibling lookup issued 17 SQL statements in each of nine develop requests.
+- Impact: For the same dog, the lookup took 389 ms on reused connections and 970–973 ms when three new connections were opened.
+- Suggested fix: Batch public offspring reads across sibling IDs while preserving sibling selection and each sibling's litter count. See [the benchmark plan](planning/production-performance-investigation.md#develop-verification-for-126).
+- Trigger to revisit: Slow profiles recur during Azure monitoring and sibling lookup consistently accounts for much of the latency.
 - Ticket: Unassigned follow-up.
 
 ## 2026-12-09 - Make tied public dog profile litters deterministic
@@ -47,10 +47,10 @@ Use this format for new entries:
 ## 2026-12-08 - Measure dog profile and home statistics in Azure
 
 - Area: Public dog profile and home statistics.
-- Issue: The ancestry optimization is verified in Vercel develop; Azure phase timings and the source of the historical 14–19 s profile spikes remain unverified.
-- Impact: Develop results alone do not quantify the production benefit or explain the production spikes.
+- Issue: The first Azure 1.2.6 window showed no profile requests at or above 5 s; a longer comparison and the cause of the historical spikes remain open.
+- Impact: The short window covers different traffic from the earlier sample and does not establish the production speedup.
 - Suggested fix: Follow the [Azure baseline steps](planning/production-performance-investigation.md#how-to-resume-after-the-azure-release) using the existing phase logs.
-- Trigger to revisit: After the first 2–3 days of Azure logs from the ancestry optimization release.
+- Trigger to revisit: After the first 2–3 days of Azure 1.2.6 logs, or sooner if slow requests recur.
 - Ticket: Unassigned follow-up.
 
 ## 2026-11-30 - Move shared kennel matching to dog core
