@@ -1,10 +1,8 @@
 # Production performance investigation
 
-Status (2026-12-08): waiting for a baseline from the Azure release containing
-the PDF viewer and dog-profile HTTP status fixes. Those fixes were verified in
-Vercel develop. No performance changes have been made. Keep performance changes
-out of this release and review the first 2–3 days of Azure logs before choosing
-what to optimize.
+Status (2026-12-09): the single-query ancestry change is verified in Vercel
+develop. Azure rollout and a comparable production baseline are pending.
+Keep the offspring read optimization in a separate PR after that baseline.
 
 ## What we know
 
@@ -21,6 +19,14 @@ note. These figures are reference points, not release targets.
 
 The earlier summary did not report P50, P99 or failure counts. Four home
 statistics samples are too few to characterize tail latency.
+
+The December 9 Azure container export (00:00–08:53 UTC) recorded 13 successful
+profile actions taking at least 5 seconds. The two slowest took 14.68 s and
+18.97 s and finished within 0.31 s of one another. The faster of those same
+profiles later took 1.53 s. The export did not include phase timings, so the
+cause of those spikes is still unknown. It contained successful PDF generation
+and no matching PDF server errors, but did not verify browser rendering or the
+deployed version. There were no home-statistics action samples in that export.
 
 A later local development check used six warm requests per operation, excluding
 one warm-up. These browser-measured times include framework overhead and are
@@ -41,7 +47,7 @@ not the cost of the new lookup.
 
 | Priority | Measure first                                                                                     |
 | -------- | ------------------------------------------------------------------------------------------------- |
-| High     | Ancestry database round trips and the profile's sequential base/sibling phase                     |
+| High     | Verify the ancestry change in Azure; then reduce work in the public profile's offspring read      |
 | Medium   | Public profile existence lookup, Prisma result size, home aggregations and browser cache behavior |
 | Low      | Additional indexes unless a measured query plan shows a gap                                       |
 
@@ -53,15 +59,73 @@ in the service. The base read took 48–55 ms, the sibling read 16–20 ms, and
 concurrently, the same profile took 162–222 ms; the base read rose to
 103–127 ms and ancestry reads to 31–65 ms.
 
-Before the ancestry optimization, 12 requests across two profiles on Vercel
-develop spent 2.80–4.51 s in the service. Their 16–18 ancestry reads took
-1.50–1.88 s in total. The base read took 0.76–0.89 s in six requests and
-2.23–2.38 s in the other six. Repeat the same profiles after deployment to
-measure the effect of this change separately from the base-read variation.
+### Vercel develop results, December 9
 
-With the base-read diagnostic enabled locally, both profiles issued 66 SQL
-statements per base read. This is a statement count for one Prisma `findFirst`,
-not 66 sequential network round trips; the driver can run statements in parallel.
+The ancestry comparison used 12 successful requests before and 12 after
+(six isolated requests and three pairs of concurrent requests per run).
+The windows were 09:20–09:22 UTC before and 09:38–09:40 UTC after.
+The public profile IDs were `cmuppaqc60sr4p0l9zmhylv1f` and
+`cmuppe19p2blop0l9cpku7g3y`.
+
+| Metric                              | Before |  After |
+| ----------------------------------- | -----: | -----: |
+| Ancestry database calls per profile |  16–18 |      1 |
+| Ancestry read median                | 1.70 s | 0.19 s |
+| Profile service median              | 3.66 s | 3.05 s |
+| Browser profile action median       | 3.85 s | 3.40 s |
+
+Both profiles kept the same inbreeding coefficients (0.00% and 0.17%), and
+virtual pairing returned HTTP 200 after deployment. Ancestry took 100–200 ms
+after the change; the concurrent show-history read took 375–394 ms in that run.
+This is a develop comparison, not a measurement of the Azure rollout.
+
+The separate base-read diagnostic (10:01–10:03 UTC on develop) found 66 SQL
+statements per `findFirst` on the same profiles, both locally and on develop.
+Statements can overlap.
+On develop, base reads were 0.77–1.18 s when connections were reused and
+2.20–2.79 s when new connections were opened. Typical driver statement
+duration was about 93 ms, new connection checkout took about 560–770 ms,
+and reused connection checkout reached 336 ms. These timings include network
+and driver work; they do not establish PostgreSQL execution time or the cause
+of the Azure spikes. The ~93 ms floor is a reason to check region placement
+separately, not evidence that it is the cause.
+
+### Next code change: batch public-profile offspring reads
+
+A read-only local comparison used the same two profiles and five warm runs
+per profile and variant. Both dogs had the same statement counts. The
+variants omitted relations only for measurement; they were not served as
+profile responses.
+
+| Base read variant                   | SQL statements | Local median |
+| ----------------------------------- | -------------: | -----------: |
+| Full read                           |             66 |        23 ms |
+| Without display pedigree            |             38 |      19.5 ms |
+| Without offspring and its relations |             32 |        10 ms |
+| Without both                        |              4 |         2 ms |
+
+The offspring branches account for 34 statements in this sample, versus 28
+for the display pedigree. That is the cost of the old branches, not a
+forecast of the savings. Optimize the offspring read first:
+
+1. In `packages/db/dogs/profile`, replace the duplicated dam and sire branches
+   in the [base selection](../../packages/db/dogs/profile/internal/profile-base-query.ts#L49)
+   with one direct-offspring read and batched reads for the next generation and
+   co-parent details. Keep the existing `baseReadMs` scope around the full
+   replacement, including the new reads.
+2. Rebuild the existing `whelpedPuppies` and `siredPuppies` shape so
+   [litter grouping](../../packages/db/dogs/profile/internal/offspring-litters.ts#L180)
+   and the public response stay the same. Preserve visibility, both parent
+   roles even for stale sex data, registration choice, litter grouping with
+   missing dates or co-parents, ordering, and show/trial counts. The admin
+   profile has a separate reader; leave it and the sibling reader out of this PR.
+3. Check full response parity for the two baseline profiles and a dog with
+   many offspring. In develop, measure statement count, base read and profile
+   action times under the same isolated and concurrent loads. Compare rows
+   read for the high-offspring case as well. Keep the change only if the
+   measured workload improves with the same results.
+
+### Other profile considerations
 
 - The [page route](<../../apps/web/app/(public)/beagle/dogs/%5BdogId%5D/page.tsx#L10>)
   checks public visibility before rendering. The
@@ -70,10 +134,10 @@ not 66 sequential network round trips; the driver can run statements in parallel
   lookup to the document request; the browser still loads the full profile
   separately. For a missing public profile the page returns 404 before that
   full load. Measure this query separately from the profile action.
-- The [base profile reader](../../packages/db/dogs/profile/get-beagle-dog-profile.ts#L35)
+- The [base profile reader](../../packages/db/dogs/profile/get-beagle-dog-profile.ts#L40)
   loads the dog, display pedigree and descendants, then fetches siblings when
   there is enough information. The
-  [profile service](../../packages/server/dogs/profile/get-beagle-dog-profile.ts#L174)
+  [profile service](../../packages/server/dogs/profile/get-beagle-dog-profile.ts#L179)
   waits for that reader to finish before starting show history, trial history
   and inbreeding concurrently.
 - The [ancestry reader](../../packages/db/dogs/core/pedigree-ancestry.ts#L42)
@@ -82,10 +146,9 @@ not 66 sequential network round trips; the driver can run statements in parallel
   public profile without changing the result shape or
   [depth](../../packages/server/dogs/core/inbreeding-ancestry-depth.ts#L1).
   Compare the ancestry read separately from the coefficient's CPU time.
-- The nested [Prisma selection](../../packages/db/dogs/profile/internal/profile-base-query.ts#L6)
-  and full result histories are other candidates. Measure statements, returned
-  rows and response bytes before narrowing fields, changing fetch order or
-  adding an index. The [schema](../../packages/db/prisma/schema.prisma#L211)
+- Display pedigree and full result histories are later candidates. Measure
+  statements, returned rows and response bytes before narrowing fields or
+  changing fetch order. The [schema](../../packages/db/prisma/schema.prisma#L211)
   already indexes the dog ID, parent IDs, status and birth date. The browser's
   [five-minute freshness window](../../apps/web/queries/public/beagle/dogs/profile/use-beagle-dog-profile-query.ts#L17)
   does not share results across users.
@@ -118,10 +181,13 @@ warm server or database connection before proposing a shared cache.
 
 ## How to resume after the Azure release
 
-1. Collect a fresh 2–3-day log export from the current Azure release, use it
-   as the new baseline, and confirm that PDF viewer server errors have stopped.
-   The original export is optional and useful for a historical comparison.
-   Redact secrets and personal data before sharing either export.
+1. Review the ancestry change across public profile, admin profile and virtual
+   pairing before release. Leave `BEAGLE_PROFILE_BASE_DB_TIMINGS` unset in Azure;
+   the existing `timings` fields are sufficient. After deployment, collect 2–3
+   days of Azure logs and check the ancestry query count and profile timings.
+   Keep that baseline before changing offspring reads. Confirm PDF viewer
+   behavior separately in the browser. Redact secrets and personal data before
+   sharing exports.
 2. Record the deployed version and log window. For each operation, report the
    sample size (N), mean, median (P50), P95, P99 when the sample is large enough,
    maximum and failed-operation count. Mark percentiles unavailable for sparse
@@ -143,11 +209,10 @@ warm server or database connection before proposing a shared cache.
    not isolate the handshake. Query duration includes network and driver time,
    excludes pool checkout, and may overlap with other statements. The
    diagnostic does not record SQL text, arguments, or connection details.
-4. If database time dominates, compare query plans on representative data and
-   measure connection acquisition separately from execution. The
-   [Prisma adapter](../../packages/db/core/prisma.ts#L1) uses a PostgreSQL
-   connection pool; pool contention and missing indexes have not been
-   established. Use the same data and warm/cold conditions for comparisons.
+4. Compare query plans on representative data where database work dominates.
+   Separate warm connection reuse from requests that opened new connections.
+   Use the same data and concurrency for before/after runs. Leave pool settings
+   and deployment regions unchanged during the offspring query comparison.
 5. Improve one measured bottleneck at a time. No infrastructure scaling is
    supported by the current evidence.
 

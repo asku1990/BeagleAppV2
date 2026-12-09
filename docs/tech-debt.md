@@ -26,13 +26,22 @@ Use this format for new entries:
 
 ## Entries
 
+## 2026-12-09 - Batch public dog profile offspring reads
+
+- Area: Public dog profile base query.
+- Issue: The two offspring branches accounted for 34 of 66 SQL statements on both measured profiles.
+- Impact: The repeated relation reads add database round trips and connection demand.
+- Suggested fix: Batch the offspring and next-generation reads while preserving the response. See [the measurement and implementation plan](planning/production-performance-investigation.md#next-code-change-batch-public-profile-offspring-reads).
+- Trigger to revisit: After the ancestry optimization is released to Azure and its production baseline is recorded.
+- Ticket: Unassigned follow-up.
+
 ## 2026-12-08 - Measure dog profile and home statistics in Azure
 
 - Area: Public dog profile and home statistics.
-- Issue: Aggregate action durations do not identify which phase is slow.
-- Impact: Optimizing queries or changing caching without a baseline may not help.
-- Suggested fix: Follow the [production performance investigation](planning/production-performance-investigation.md).
-- Trigger to revisit: After the first couple of days of Azure logs from the release containing the PDF and profile HTTP status fixes.
+- Issue: The ancestry optimization is verified in Vercel develop; Azure phase timings and the source of the historical 14–19 s profile spikes remain unverified.
+- Impact: Develop results alone do not quantify the production benefit or explain the production spikes.
+- Suggested fix: Follow the [Azure baseline steps](planning/production-performance-investigation.md#how-to-resume-after-the-azure-release) using the existing phase logs.
+- Trigger to revisit: After the first 2–3 days of Azure logs from the ancestry optimization release.
 - Ticket: Unassigned follow-up.
 
 ## 2026-11-30 - Move shared kennel matching to dog core
