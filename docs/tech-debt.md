@@ -26,13 +26,22 @@ Use this format for new entries:
 
 ## Entries
 
-## 2026-12-09 - Batch public dog profile offspring reads
+## 2026-12-09 - Benchmark batched public dog profile offspring reads
 
 - Area: Public dog profile base query.
 - Issue: The two offspring branches accounted for 34 of 66 SQL statements on both measured profiles.
 - Impact: The repeated relation reads add database round trips and connection demand.
-- Suggested fix: Batch the offspring and next-generation reads while preserving the response. See [the measurement and implementation plan](planning/production-performance-investigation.md#next-code-change-batch-public-profile-offspring-reads).
-- Trigger to revisit: After the ancestry optimization is released to Azure and its production baseline is recorded.
+- Suggested fix: Verify response parity and the SQL count and latency of the batched reader. See [the benchmark plan](planning/production-performance-investigation.md#batch-public-profile-offspring-reads).
+- Trigger to revisit: Before merging the batched reader, after recording the longer Azure ancestry baseline.
+- Ticket: Unassigned follow-up.
+
+## 2026-12-09 - Make tied public dog profile litters deterministic
+
+- Area: Public dog profile litter ordering.
+- Issue: Litters with missing dates and the same co-parent can compare equal, leaving their order dependent on the database.
+- Impact: A tied litter can move in or out of the first five displayed litters.
+- Suggested fix: Agree on a final tie-breaker and test it with reversed input.
+- Trigger to revisit: When stable ordering is requested or the litter display is revised.
 - Ticket: Unassigned follow-up.
 
 ## 2026-12-08 - Measure dog profile and home statistics in Azure

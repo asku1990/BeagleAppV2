@@ -10,6 +10,7 @@ import {
   buildOffspringSummary,
 } from "./internal/offspring-litters";
 import { getDogProfileBaseRow } from "./internal/profile-base-query";
+import { getProfileOffspring } from "./internal/profile-offspring-query";
 import { buildProfilePedigree } from "./internal/profile-pedigree";
 import {
   buildSiblings,
@@ -37,6 +38,13 @@ export type {
   BeagleDogProfileTitleDb,
 } from "./internal/profile-types";
 
+async function readProfileBase(dogId: string) {
+  const dog = await getDogProfileBaseRow(dogId);
+  if (!dog) return null;
+
+  return { dog, offspring: await getProfileOffspring(dog.id) };
+}
+
 export async function getBeagleDogProfileDb(
   dogId: string,
   timings?: {
@@ -54,11 +62,9 @@ export async function getBeagleDogProfileDb(
           newConnectionAcquireMs: [],
         }
       : undefined;
-  const dog = baseReadDb
-    ? await withProfileBaseDbTimings(baseReadDb, () =>
-        getDogProfileBaseRow(dogId),
-      )
-    : await getDogProfileBaseRow(dogId);
+  const base = baseReadDb
+    ? await withProfileBaseDbTimings(baseReadDb, () => readProfileBase(dogId))
+    : await readProfileBase(dogId);
   if (timings) {
     timings.baseReadMs = Math.round(performance.now() - baseReadStartedAt);
     if (baseReadDb) {
@@ -69,18 +75,19 @@ export async function getBeagleDogProfileDb(
     }
   }
 
-  if (!dog) {
+  if (!base) {
     return null;
   }
 
+  const { dog, offspring } = base;
   const pedigree = buildProfilePedigree(dog);
 
   const sex = toSexCode(dog.sex);
   const litters = buildLitters(
     dog.id,
     sex,
-    dog.whelpedPuppies,
-    dog.siredPuppies,
+    offspring.whelpedPuppies,
+    offspring.siredPuppies,
   );
   const siblingContext = createSiblingProfileContext({
     id: dog.id,

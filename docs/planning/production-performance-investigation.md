@@ -1,8 +1,10 @@
 # Production performance investigation
 
 Status (2026-12-09): the single-query ancestry change is verified in Vercel
-develop. Azure rollout and a comparable production baseline are pending.
-Keep the offspring read optimization in a separate PR after that baseline.
+develop and in the first Azure log sample (39 of 39 completed profile reads
+reported one ancestry query). A longer Azure baseline is pending. The separate
+offspring change has local parity and SQL-count measurements; its develop
+latency comparison is pending.
 
 ## What we know
 
@@ -90,7 +92,7 @@ and driver work; they do not establish PostgreSQL execution time or the cause
 of the Azure spikes. The ~93 ms floor is a reason to check region placement
 separately, not evidence that it is the cause.
 
-### Next code change: batch public-profile offspring reads
+### Batch public-profile offspring reads
 
 A read-only local comparison used the same two profiles and five warm runs
 per profile and variant. Both dogs had the same statement counts. The
@@ -104,26 +106,43 @@ profile responses.
 | Without offspring and its relations |             32 |        10 ms |
 | Without both                        |              4 |         2 ms |
 
-The offspring branches account for 34 statements in this sample, versus 28
-for the display pedigree. That is the cost of the old branches, not a
-forecast of the savings. Optimize the offspring read first:
+The offspring branches accounted for 34 statements in this sample, versus 28
+for the display pedigree. The [replacement reader](../../packages/db/dogs/profile/internal/profile-offspring-query.ts)
+starts with a scalar ID lookup in both parent roles and batches the remaining
+work only for dogs with public offspring. The existing `baseReadMs` scope covers
+the whole replacement.
 
-1. In `packages/db/dogs/profile`, replace the duplicated dam and sire branches
-   in the [base selection](../../packages/db/dogs/profile/internal/profile-base-query.ts#L49)
-   with one direct-offspring read and batched reads for the next generation and
-   co-parent details. Keep the existing `baseReadMs` scope around the full
-   replacement, including the new reads.
-2. Rebuild the existing `whelpedPuppies` and `siredPuppies` shape so
-   [litter grouping](../../packages/db/dogs/profile/internal/offspring-litters.ts#L180)
-   and the public response stay the same. Preserve visibility, both parent
-   roles even for stale sex data, registration choice, litter grouping with
-   missing dates or co-parents, ordering, and show/trial counts. The admin
-   profile has a separate reader; leave it and the sibling reader out of this PR.
-3. Check full response parity for the two baseline profiles and a dog with
-   many offspring. In develop, measure statement count, base read and profile
-   action times under the same isolated and concurrent loads. Compare rows
-   read for the high-offspring case as well. Keep the change only if the
-   measured workload improves with the same results.
+On December 9, a local browser comparison used the legacy nested selection and
+the batched reader against the same running dev server and database. The full
+profile payload matched field for field on four legacy reloads each for
+`cmuppekjh2kgqp0l97792wgfh`, `cmuppg7xa3ap6p0l9fxjifo4u`, and
+`cmuppde7p21u6p0l9ajprkezw`. The middle profile had four litters and 19
+puppies. Develop had different internal IDs for nine of those puppies;
+the local comparison matched their IDs.
+
+A separate local driver measurement counted base-read SQL statements over five
+isolated browser requests per profile and version. Counts were identical in
+every repeat. Medians exclude the first request when it opened new connections
+(one request per version for `…2wgfh`).
+
+| Profile  | Public puppies | SQL before | SQL after | Warm base median before | Warm base median after |
+| -------- | -------------: | ---------: | --------: | ----------------------: | ---------------------: |
+| `…2wgfh` |              0 |         66 |        33 |                 51.5 ms |                62.5 ms |
+| `…ifo4u` |             19 |         66 |        39 |                   78 ms |                  70 ms |
+| `…rkezw` |              0 |         66 |        33 |                   40 ms |                  38 ms |
+
+After making the detail query authoritative for direct offspring membership,
+three more isolated requests per profile returned the same SQL counts. The
+timings in the table are from before that adjustment. The local times varied
+across repeats and do not establish a latency improvement. The counts cover
+the base read including offspring, not sibling reads, result histories, or
+the ancestry read.
+
+Before merging, check full response parity for the two baseline profiles, the
+slow profiles above, and a dog with many offspring. In develop, measure
+statement count, base read and profile action times under the same isolated
+and concurrent loads. Compare rows read for the high-offspring case as well.
+Keep the change only if the measured workload improves with the same results.
 
 ### Other profile considerations
 

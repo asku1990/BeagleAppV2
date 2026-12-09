@@ -21,7 +21,31 @@ vi.mock("../../../core/prisma", () => ({
   prisma: prismaMock,
 }));
 
+vi.mock("../internal/profile-offspring-query", () => ({
+  getProfileOffspring: vi.fn(),
+}));
+
 import { getBeagleDogProfileDb } from "../get-beagle-dog-profile";
+import { getProfileOffspring } from "../internal/profile-offspring-query";
+import type { OffspringDogNode } from "../internal/profile-types";
+
+const getProfileOffspringMock = vi.mocked(getProfileOffspring);
+type OffspringFixture = Omit<OffspringDogNode, "color">;
+
+function mockProfileWithOffspring({
+  whelpedPuppies,
+  siredPuppies,
+  ...dog
+}: Record<string, unknown> & {
+  whelpedPuppies: OffspringFixture[];
+  siredPuppies: OffspringFixture[];
+}) {
+  dogFindUniqueMock.mockResolvedValue(dog);
+  getProfileOffspringMock.mockResolvedValue({
+    whelpedPuppies: whelpedPuppies.map((puppy) => ({ ...puppy, color: null })),
+    siredPuppies: siredPuppies.map((puppy) => ({ ...puppy, color: null })),
+  });
+}
 
 function makeRegistration(no: string, dateStr: string) {
   return { registrationNo: no, createdAt: new Date(dateStr) };
@@ -87,6 +111,11 @@ describe("getBeagleDogProfileDb", () => {
     dogFindUniqueMock.mockReset();
     dogFindManyMock.mockReset();
     dogFindManyMock.mockResolvedValue([]);
+    getProfileOffspringMock.mockReset();
+    getProfileOffspringMock.mockResolvedValue({
+      whelpedPuppies: [],
+      siredPuppies: [],
+    });
   });
 
   it("returns null when dog is not found", async () => {
@@ -95,6 +124,7 @@ describe("getBeagleDogProfileDb", () => {
     const result = await getBeagleDogProfileDb("missing-id");
 
     expect(result).toBeNull();
+    expect(getProfileOffspringMock).not.toHaveBeenCalled();
     expect(dogFindUniqueMock).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "missing-id", status: DogStatus.NORMAL },
@@ -173,15 +203,10 @@ describe("getBeagleDogProfileDb", () => {
     expect(result?.siblingsSummary).toEqual({ siblingCount: 0 });
     expect(result?.siblings).toEqual([]);
     expect(queryArgs.include).not.toHaveProperty("showResults");
-    expect(queryArgs.include).toHaveProperty("whelpedPuppies");
-    expect(queryArgs.include).toHaveProperty("siredPuppies");
+    expect(queryArgs.include).not.toHaveProperty("whelpedPuppies");
+    expect(queryArgs.include).not.toHaveProperty("siredPuppies");
     expect(queryArgs.include).toHaveProperty("titles");
-    expect(queryArgs.include.whelpedPuppies).toMatchObject({
-      where: { status: DogStatus.NORMAL },
-    });
-    expect(queryArgs.include.siredPuppies).toMatchObject({
-      where: { status: DogStatus.NORMAL },
-    });
+    expect(getProfileOffspringMock).toHaveBeenCalledWith("dog1");
   });
 
   it("maps title rows in stored row order", async () => {
@@ -296,7 +321,7 @@ describe("getBeagleDogProfileDb", () => {
   });
 
   it("groups female offspring into litters by birth date and sire", async () => {
-    dogFindUniqueMock.mockResolvedValue({
+    mockProfileWithOffspring({
       id: "dam-profile",
       name: "Profile Dam",
       sex: DogSex.FEMALE,
@@ -424,7 +449,7 @@ describe("getBeagleDogProfileDb", () => {
   });
 
   it("groups male offspring into litters by birth date and dam", async () => {
-    dogFindUniqueMock.mockResolvedValue({
+    mockProfileWithOffspring({
       id: "sire-profile",
       name: "Profile Sire",
       sex: DogSex.MALE,
@@ -500,7 +525,7 @@ describe("getBeagleDogProfileDb", () => {
   });
 
   it("uses Helsinki business dates for litter grouping and litter counts", async () => {
-    dogFindUniqueMock.mockResolvedValue({
+    mockProfileWithOffspring({
       id: "dam-timezone",
       name: "Timezone Dam",
       sex: DogSex.FEMALE,
@@ -563,7 +588,7 @@ describe("getBeagleDogProfileDb", () => {
   });
 
   it("keeps sparse unknown offspring in separate synthetic litters", async () => {
-    dogFindUniqueMock.mockResolvedValue({
+    mockProfileWithOffspring({
       id: "dam-sparse",
       name: "Sparse Dam",
       sex: DogSex.FEMALE,
@@ -617,7 +642,7 @@ describe("getBeagleDogProfileDb", () => {
   });
 
   it("does not merge same-day litters when the co-parent is unknown", async () => {
-    dogFindUniqueMock.mockResolvedValue({
+    mockProfileWithOffspring({
       id: "sire-unknown-parent",
       name: "Unknown Parent Sire",
       sex: DogSex.MALE,
@@ -831,7 +856,7 @@ describe("getBeagleDogProfileDb", () => {
   });
 
   it("does not merge missing-date litters that only share the same co-parent", async () => {
-    dogFindUniqueMock.mockResolvedValue({
+    mockProfileWithOffspring({
       id: "dam-missing-date",
       name: "Missing Date Dam",
       sex: DogSex.FEMALE,
@@ -889,7 +914,7 @@ describe("getBeagleDogProfileDb", () => {
   });
 
   it("includes offspring and descendant litter counts even when sex is stale", async () => {
-    dogFindUniqueMock.mockResolvedValue({
+    mockProfileWithOffspring({
       id: "stale-sex-profile",
       name: "Stale Sex Profile",
       sex: DogSex.FEMALE,

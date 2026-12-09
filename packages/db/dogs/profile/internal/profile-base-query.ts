@@ -1,5 +1,4 @@
-// Fetches the base dog profile row shape (dog + pedigree + offspring relations)
-// used by the profile DB orchestrator.
+// Fetches the public dog's identity, titles, and display pedigree.
 import { prisma } from "@db/core/prisma";
 import { DogStatus } from "@prisma/client";
 
@@ -42,112 +41,6 @@ export async function getDogProfileBaseRow(dogId: string) {
               registrations: true,
               sire: { include: { registrations: true } },
               dam: { include: { registrations: true } },
-            },
-          },
-        },
-      },
-      whelpedPuppies: {
-        where: { status: DogStatus.NORMAL },
-        include: {
-          color: true,
-          registrations: true,
-          sire: { include: { registrations: true } },
-          dam: { include: { registrations: true } },
-          whelpedPuppies: {
-            where: { status: DogStatus.NORMAL },
-            select: {
-              id: true,
-              birthDate: true,
-              sire: {
-                select: {
-                  id: true,
-                  registrations: true,
-                },
-              },
-              dam: {
-                select: {
-                  id: true,
-                  registrations: true,
-                },
-              },
-            },
-          },
-          siredPuppies: {
-            where: { status: DogStatus.NORMAL },
-            select: {
-              id: true,
-              birthDate: true,
-              sire: {
-                select: {
-                  id: true,
-                  registrations: true,
-                },
-              },
-              dam: {
-                select: {
-                  id: true,
-                  registrations: true,
-                },
-              },
-            },
-          },
-          _count: {
-            select: {
-              showEntries: true,
-              trialEntries: true,
-            },
-          },
-        },
-      },
-      siredPuppies: {
-        where: { status: DogStatus.NORMAL },
-        include: {
-          color: true,
-          registrations: true,
-          sire: { include: { registrations: true } },
-          dam: { include: { registrations: true } },
-          whelpedPuppies: {
-            where: { status: DogStatus.NORMAL },
-            select: {
-              id: true,
-              birthDate: true,
-              sire: {
-                select: {
-                  id: true,
-                  registrations: true,
-                },
-              },
-              dam: {
-                select: {
-                  id: true,
-                  registrations: true,
-                },
-              },
-            },
-          },
-          siredPuppies: {
-            where: { status: DogStatus.NORMAL },
-            select: {
-              id: true,
-              birthDate: true,
-              sire: {
-                select: {
-                  id: true,
-                  registrations: true,
-                },
-              },
-              dam: {
-                select: {
-                  id: true,
-                  registrations: true,
-                },
-              },
-            },
-          },
-          _count: {
-            select: {
-              showEntries: true,
-              trialEntries: true,
             },
           },
         },
