@@ -20,6 +20,13 @@ This project uses a user-facing changelog format.
 
 ### Removed
 
+## [1.2.6] - 2026-12-09
+
+### Changed
+
+- Koiraprofiilin kolmipolvisen sukutaulun lataaminen vaatii vähemmän tietokantakyselyitä. Näkyvä sukutaulu säilyy ennallaan.
+- Julkisen koiraprofiilin jälkeläistiedot haetaan erissä, jotta profiilin avaaminen vaatii vähemmän tietokantakyselyitä.
+
 ## [1.2.5] - 2026-12-09
 
 ### Changed

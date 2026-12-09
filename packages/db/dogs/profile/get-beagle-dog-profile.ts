@@ -4,12 +4,14 @@ import {
   profileBaseDbTimingsEnabled,
   withProfileBaseDbTimings,
   type ProfileBaseDbTimings,
+  type ProfileDbIoTimings,
 } from "@db/core/profile-base-db-timings";
 import {
   buildLitters,
   buildOffspringSummary,
 } from "./internal/offspring-litters";
 import { getDogProfileBaseRow } from "./internal/profile-base-query";
+import { getProfileOffspring } from "./internal/profile-offspring-query";
 import { buildProfilePedigree } from "./internal/profile-pedigree";
 import {
   buildSiblings,
@@ -37,28 +39,41 @@ export type {
   BeagleDogProfileTitleDb,
 } from "./internal/profile-types";
 
+async function readProfileBase(dogId: string) {
+  const dog = await withProfileBaseDbTimings("identityAndPedigree", () =>
+    getDogProfileBaseRow(dogId),
+  );
+  if (!dog) return null;
+
+  const offspring = await getProfileOffspring(dog.id);
+  return { dog, offspring };
+}
+
+function createDbIoTimings(): ProfileDbIoTimings {
+  return {
+    queryMs: [],
+    reusedConnectionAcquireMs: [],
+    newConnectionAcquireMs: [],
+  };
+}
+
 export async function getBeagleDogProfileDb(
   dogId: string,
   timings?: {
     baseReadMs?: number;
     baseReadDb?: ProfileBaseDbTimings & { queryCount: number };
     siblingReadMs?: number;
+    siblingReadDb?: ProfileDbIoTimings & { queryCount: number };
   },
 ): Promise<BeagleDogProfileDb | null> {
   const baseReadStartedAt = performance.now();
   const baseReadDb: ProfileBaseDbTimings | undefined =
     timings && profileBaseDbTimingsEnabled
-      ? {
-          queryMs: [],
-          reusedConnectionAcquireMs: [],
-          newConnectionAcquireMs: [],
-        }
+      ? { ...createDbIoTimings(), phases: {} }
       : undefined;
-  const dog = baseReadDb
-    ? await withProfileBaseDbTimings(baseReadDb, () =>
-        getDogProfileBaseRow(dogId),
-      )
-    : await getDogProfileBaseRow(dogId);
+  const base = await withProfileBaseDbTimings(baseReadDb, () =>
+    readProfileBase(dogId),
+  );
   if (timings) {
     timings.baseReadMs = Math.round(performance.now() - baseReadStartedAt);
     if (baseReadDb) {
@@ -69,18 +84,19 @@ export async function getBeagleDogProfileDb(
     }
   }
 
-  if (!dog) {
+  if (!base) {
     return null;
   }
 
+  const { dog, offspring } = base;
   const pedigree = buildProfilePedigree(dog);
 
   const sex = toSexCode(dog.sex);
   const litters = buildLitters(
     dog.id,
     sex,
-    dog.whelpedPuppies,
-    dog.siredPuppies,
+    offspring.whelpedPuppies,
+    offspring.siredPuppies,
   );
   const siblingContext = createSiblingProfileContext({
     id: dog.id,
@@ -88,14 +104,24 @@ export async function getBeagleDogProfileDb(
     sire: dog.sire,
     dam: dog.dam,
   });
+  const siblingReadDb =
+    baseReadDb && siblingContext ? createDbIoTimings() : undefined;
   const siblingReadStartedAt = performance.now();
   const siblingCandidates = siblingContext
-    ? await getSiblingCandidates(siblingContext)
+    ? await withProfileBaseDbTimings(siblingReadDb, () =>
+        getSiblingCandidates(siblingContext),
+      )
     : [];
   if (timings && siblingContext) {
     timings.siblingReadMs = Math.round(
       performance.now() - siblingReadStartedAt,
     );
+    if (siblingReadDb) {
+      timings.siblingReadDb = {
+        ...siblingReadDb,
+        queryCount: siblingReadDb.queryMs.length,
+      };
+    }
   }
   const siblings = buildSiblings(siblingCandidates);
 

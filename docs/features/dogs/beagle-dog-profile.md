@@ -32,6 +32,13 @@ Developer notes for the public beagle dog profile feature.
    - base dog profile data from the dogs DB profile module
    - show rows from the shows domain
    - trial rows from the trials domain
+
+   The base reader checks public visibility, then looks up direct public offspring
+   in both parent roles. If any exist, it loads row details, the next generation,
+   and co-parents in batches before applying the existing litter grouping rules.
+   The displayed three-generation pedigree reads distinct ancestor records in
+   one bounded query and rebuilds each branch in its original position.
+
 3. Profile sections appear in this order: details, titles, trials, shows,
    pedigree, siblings, and litters. Details and pedigree are always shown;
    the other sections appear only when they have data.
@@ -86,15 +93,15 @@ Additional sibling constraints:
 
 Profile offspring is grouped into litters using:
 
-1. `birthDate + otherParent.id`
-2. fallback: `birthDate + otherParent.registrationNo`
-3. fallback: `birthDate + unknown`
+1. Helsinki business date (`birthDate` day) + co-parent ID
+2. With no co-parent ID, use the primary registration number if available.
+3. If either the date or co-parent identity is missing, keep the puppy in its
+   own synthetic litter.
 
-The co-parent depends on the profile dog sex:
-
-- female profile dog: use puppy `sire`
-- male profile dog: use puppy `dam`
-- unknown sex: merge both directions and dedupe by puppy `id`
+Check both parent roles regardless of the profile dog's sex. For puppies
+linked through the dam role, the co-parent is the puppy's sire; for puppies
+linked through the sire role, it is the puppy's dam. Deduplicate by puppy ID,
+preferring the dam-role match when it provides a co-parent.
 
 Ordering:
 
