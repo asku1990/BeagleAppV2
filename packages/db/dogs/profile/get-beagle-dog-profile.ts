@@ -1,6 +1,11 @@
 // Loads the base dog profile record from Prisma and assembles
 // pedigree plus grouped offspring data for service-level mapping.
 import {
+  profileBaseDbTimingsEnabled,
+  withProfileBaseDbTimings,
+  type ProfileBaseDbTimings,
+} from "@db/core/profile-base-db-timings";
+import {
   buildLitters,
   buildOffspringSummary,
 } from "./internal/offspring-litters";
@@ -34,8 +39,35 @@ export type {
 
 export async function getBeagleDogProfileDb(
   dogId: string,
+  timings?: {
+    baseReadMs?: number;
+    baseReadDb?: ProfileBaseDbTimings & { queryCount: number };
+    siblingReadMs?: number;
+  },
 ): Promise<BeagleDogProfileDb | null> {
-  const dog = await getDogProfileBaseRow(dogId);
+  const baseReadStartedAt = performance.now();
+  const baseReadDb: ProfileBaseDbTimings | undefined =
+    timings && profileBaseDbTimingsEnabled
+      ? {
+          queryMs: [],
+          reusedConnectionAcquireMs: [],
+          newConnectionAcquireMs: [],
+        }
+      : undefined;
+  const dog = baseReadDb
+    ? await withProfileBaseDbTimings(baseReadDb, () =>
+        getDogProfileBaseRow(dogId),
+      )
+    : await getDogProfileBaseRow(dogId);
+  if (timings) {
+    timings.baseReadMs = Math.round(performance.now() - baseReadStartedAt);
+    if (baseReadDb) {
+      timings.baseReadDb = {
+        ...baseReadDb,
+        queryCount: baseReadDb.queryMs.length,
+      };
+    }
+  }
 
   if (!dog) {
     return null;
@@ -56,9 +88,15 @@ export async function getBeagleDogProfileDb(
     sire: dog.sire,
     dam: dog.dam,
   });
+  const siblingReadStartedAt = performance.now();
   const siblingCandidates = siblingContext
     ? await getSiblingCandidates(siblingContext)
     : [];
+  if (timings && siblingContext) {
+    timings.siblingReadMs = Math.round(
+      performance.now() - siblingReadStartedAt,
+    );
+  }
   const siblings = buildSiblings(siblingCandidates);
 
   return {
