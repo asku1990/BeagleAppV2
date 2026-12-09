@@ -16,11 +16,15 @@ This project uses a user-facing changelog format.
 
 ### Changed
 
-- Koiraprofiilin ja virtuaaliparituksen sukutaulu haetaan yhdellä tietokantakyselyllä.
-
 ### Fixed
 
 ### Removed
+
+## [1.2.5] - 2026-12-09
+
+### Changed
+
+- Koiraprofiilin ja virtuaaliparituksen sukusiitosasteen laskentaa nopeutettiin hakemalla laskennan esivanhemmat yhdellä tietokantakyselyllä.
 
 ## [1.2.4] - 2026-12-08
 

@@ -182,8 +182,10 @@ warm server or database connection before proposing a shared cache.
 ## How to resume after the Azure release
 
 1. Review the ancestry change across public profile, admin profile and virtual
-   pairing before release. Leave `BEAGLE_PROFILE_BASE_DB_TIMINGS` unset in Azure;
-   the existing `timings` fields are sufficient. After deployment, collect 2–3
+   pairing before release. To run the read-only PostgreSQL ancestry fixture
+   during the test suite, point `DOG_PEDIGREE_TEST_DATABASE_URL` at a local
+   test database. Leave `BEAGLE_PROFILE_BASE_DB_TIMINGS` unset in Azure; the
+   existing `timings` fields are sufficient. After deployment, collect 2–3
    days of Azure logs and check the ancestry query count and profile timings.
    Keep that baseline before changing offspring reads. Confirm PDF viewer
    behavior separately in the browser. Redact secrets and personal data before
