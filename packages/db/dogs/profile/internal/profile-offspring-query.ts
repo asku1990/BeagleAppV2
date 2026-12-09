@@ -1,5 +1,6 @@
 // Loads both generations of public offspring in batches for profile litter grouping.
 import { prisma } from "@db/core/prisma";
+import { withProfileBaseDbTimings } from "@db/core/profile-base-db-timings";
 import { DogStatus } from "@prisma/client";
 import type {
   OffspringDogNode,
@@ -29,36 +30,42 @@ export async function getProfileOffspring(dogId: string) {
     status: DogStatus.NORMAL,
     OR: [{ damId: dogId }, { sireId: dogId }],
   };
-  const offspringProbe = await prisma.dog.findMany({
-    where: directOffspringWhere,
-    select: { id: true },
-    take: 1,
-  });
+  const offspringProbe = await withProfileBaseDbTimings("offspringProbe", () =>
+    prisma.dog.findMany({
+      where: directOffspringWhere,
+      select: { id: true },
+      take: 1,
+    }),
+  );
   if (offspringProbe.length === 0) return offspring;
 
   // An import can replace puppies between the probe and the detail read.
-  const puppies = await prisma.dog.findMany({
-    where: directOffspringWhere,
-    select: {
-      ...offspringLinkSelect,
-      name: true,
-      sex: true,
-      ekNo: true,
-      color: true,
-      registrations: { select: registrationSelect },
-      _count: { select: { showEntries: true, trialEntries: true } },
-    },
-  });
+  const puppies = await withProfileBaseDbTimings("puppyDetails", () =>
+    prisma.dog.findMany({
+      where: directOffspringWhere,
+      select: {
+        ...offspringLinkSelect,
+        name: true,
+        sex: true,
+        ekNo: true,
+        color: true,
+        registrations: { select: registrationSelect },
+        _count: { select: { showEntries: true, trialEntries: true } },
+      },
+    }),
+  );
   if (puppies.length === 0) return offspring;
 
   const puppyIds = puppies.map(({ id }) => id);
-  const grandchildren = await prisma.dog.findMany({
-    where: {
-      status: DogStatus.NORMAL,
-      OR: [{ damId: { in: puppyIds } }, { sireId: { in: puppyIds } }],
-    },
-    select: offspringLinkSelect,
-  });
+  const grandchildren = await withProfileBaseDbTimings("grandchildren", () =>
+    prisma.dog.findMany({
+      where: {
+        status: DogStatus.NORMAL,
+        OR: [{ damId: { in: puppyIds } }, { sireId: { in: puppyIds } }],
+      },
+      select: offspringLinkSelect,
+    }),
+  );
 
   const puppyRows = puppies.map((puppy) => ({
     ...puppy,
@@ -81,16 +88,18 @@ export async function getProfileOffspring(dogId: string) {
 
   // Co-parents may be reference-only even when the offspring are public.
   const parentRows = parents.size
-    ? await prisma.dog.findMany({
-        where: { id: { in: [...parents] } },
-        select: {
-          id: true,
-          name: true,
-          status: true,
-          ekNo: true,
-          registrations: { select: registrationSelect },
-        },
-      })
+    ? await withProfileBaseDbTimings("coParents", () =>
+        prisma.dog.findMany({
+          where: { id: { in: [...parents] } },
+          select: {
+            id: true,
+            name: true,
+            status: true,
+            ekNo: true,
+            registrations: { select: registrationSelect },
+          },
+        }),
+      )
     : [];
   const parentsById = new Map(parentRows.map((parent) => [parent.id, parent]));
   const getParent = (id: string | null) =>

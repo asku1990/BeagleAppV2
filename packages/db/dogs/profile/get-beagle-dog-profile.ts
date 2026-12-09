@@ -39,10 +39,13 @@ export type {
 } from "./internal/profile-types";
 
 async function readProfileBase(dogId: string) {
-  const dog = await getDogProfileBaseRow(dogId);
+  const dog = await withProfileBaseDbTimings("identityAndPedigree", () =>
+    getDogProfileBaseRow(dogId),
+  );
   if (!dog) return null;
 
-  return { dog, offspring: await getProfileOffspring(dog.id) };
+  const offspring = await getProfileOffspring(dog.id);
+  return { dog, offspring };
 }
 
 export async function getBeagleDogProfileDb(
@@ -60,11 +63,12 @@ export async function getBeagleDogProfileDb(
           queryMs: [],
           reusedConnectionAcquireMs: [],
           newConnectionAcquireMs: [],
+          phases: {},
         }
       : undefined;
-  const base = baseReadDb
-    ? await withProfileBaseDbTimings(baseReadDb, () => readProfileBase(dogId))
-    : await readProfileBase(dogId);
+  const base = await withProfileBaseDbTimings(baseReadDb, () =>
+    readProfileBase(dogId),
+  );
   if (timings) {
     timings.baseReadMs = Math.round(performance.now() - baseReadStartedAt);
     if (baseReadDb) {

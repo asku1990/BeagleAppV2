@@ -22,6 +22,7 @@ function createTimings(): ProfileBaseDbTimings {
     queryMs: [],
     reusedConnectionAcquireMs: [],
     newConnectionAcquireMs: [],
+    phases: {},
   };
 }
 
@@ -83,14 +84,23 @@ describe("profile base database timings", () => {
     await earlier.query();
 
     const timings = createTimings();
-    const result = await withProfileBaseDbTimings(timings, async () => {
-      const connection = await pool.connect();
-      return connection.query();
-    });
+    const result = await withProfileBaseDbTimings(timings, () =>
+      withProfileBaseDbTimings("identityAndPedigree", async () => {
+        const connection = await pool.connect();
+        return connection.query();
+      }),
+    );
 
     expect(result).toEqual(["row"]);
     expect(timings.queryMs).toHaveLength(1);
     expect(timings.reusedConnectionAcquireMs).toHaveLength(1);
     expect(timings.newConnectionAcquireMs).toHaveLength(0);
+    expect(timings.phases).toEqual({
+      identityAndPedigree: {
+        durationMs: expect.any(Number),
+        queryCount: 1,
+        newConnectionCount: 0,
+      },
+    });
   });
 });

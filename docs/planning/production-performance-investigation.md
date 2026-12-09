@@ -230,6 +230,12 @@ warm server or database connection before proposing a shared cache.
    not isolate the handshake. Query duration includes network and driver time,
    excludes pool checkout, and may overlap with other statements. The
    diagnostic does not record SQL text, arguments, or connection details.
+   `timings.baseReadDb.phases` breaks the base read into `identityAndPedigree`,
+   `offspringProbe`, `puppyDetails`, `grandchildren`, and `coParents`. Each phase
+   records elapsed wall time (`durationMs`), SQL statement count (`queryCount`),
+   and new connection checkouts (`newConnectionCount`). A missing phase was
+   skipped. Start the comparison with `…2wgfh` and `…ifo4u`, and group requests
+   with no new connections separately.
 4. Compare query plans on representative data where database work dominates.
    Separate warm connection reuse from requests that opened new connections.
    Use the same data and concurrency for before/after runs. Leave pool settings

@@ -2,10 +2,23 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { PrismaPg } from "@prisma/adapter-pg";
 
+type ProfileBaseReadPhase =
+  | "identityAndPedigree"
+  | "offspringProbe"
+  | "puppyDetails"
+  | "grandchildren"
+  | "coParents";
+
 export type ProfileBaseDbTimings = {
   queryMs: number[];
   reusedConnectionAcquireMs: number[];
   newConnectionAcquireMs: number[];
+  phases: Partial<
+    Record<
+      ProfileBaseReadPhase,
+      { durationMs: number; queryCount: number; newConnectionCount: number }
+    >
+  >;
 };
 
 const timingScope = new AsyncLocalStorage<ProfileBaseDbTimings | undefined>();
@@ -13,11 +26,28 @@ const timingScope = new AsyncLocalStorage<ProfileBaseDbTimings | undefined>();
 export const profileBaseDbTimingsEnabled =
   process.env.BEAGLE_PROFILE_BASE_DB_TIMINGS === "1";
 
-export function withProfileBaseDbTimings<T>(
-  timings: ProfileBaseDbTimings,
-  read: () => T,
-): T {
-  return timingScope.run(timings, read);
+export async function withProfileBaseDbTimings<T>(
+  scope: ProfileBaseDbTimings | ProfileBaseReadPhase | undefined,
+  read: () => PromiseLike<T>,
+): Promise<T> {
+  if (typeof scope !== "string") {
+    return scope ? timingScope.run(scope, async () => read()) : read();
+  }
+
+  const timings = timingScope.getStore();
+  if (!timings) return read();
+
+  const startedAt = performance.now();
+  const queryCount = timings.queryMs.length;
+  const newConnectionCount = timings.newConnectionAcquireMs.length;
+  const result = await read();
+  timings.phases[scope] = {
+    durationMs: Math.round(performance.now() - startedAt),
+    queryCount: timings.queryMs.length - queryCount,
+    newConnectionCount:
+      timings.newConnectionAcquireMs.length - newConnectionCount,
+  };
+  return result;
 }
 
 type PgClient = {

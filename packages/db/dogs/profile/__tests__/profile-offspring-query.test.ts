@@ -1,6 +1,10 @@
 import { DogSex, DogStatus } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildLitters } from "../internal/offspring-litters";
+import {
+  withProfileBaseDbTimings,
+  type ProfileBaseDbTimings,
+} from "@db/core/profile-base-db-timings";
 import { getProfileOffspring } from "../internal/profile-offspring-query";
 
 const findMany = vi.hoisted(() => vi.fn());
@@ -15,12 +19,23 @@ describe("getProfileOffspring", () => {
   });
 
   it("uses only the scalar public offspring lookup when there are no puppies", async () => {
-    findMany.mockResolvedValueOnce([]);
-
-    await expect(getProfileOffspring("profile")).resolves.toEqual({
-      whelpedPuppies: [],
-      siredPuppies: [],
+    const diagnostics: ProfileBaseDbTimings = {
+      queryMs: [5],
+      newConnectionAcquireMs: [20],
+      reusedConnectionAcquireMs: [],
+      phases: {},
+    };
+    findMany.mockImplementationOnce(async () => {
+      diagnostics.queryMs.push(4);
+      diagnostics.newConnectionAcquireMs.push(15);
+      return [];
     });
+
+    await expect(
+      withProfileBaseDbTimings(diagnostics, () =>
+        getProfileOffspring("profile"),
+      ),
+    ).resolves.toEqual({ whelpedPuppies: [], siredPuppies: [] });
     expect(findMany).toHaveBeenCalledExactlyOnceWith({
       where: {
         status: DogStatus.NORMAL,
@@ -28,6 +43,13 @@ describe("getProfileOffspring", () => {
       },
       select: { id: true },
       take: 1,
+    });
+    expect(diagnostics.phases).toEqual({
+      offspringProbe: {
+        durationMs: expect.any(Number),
+        queryCount: 1,
+        newConnectionCount: 1,
+      },
     });
   });
 
