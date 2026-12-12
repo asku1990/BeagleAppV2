@@ -2,18 +2,25 @@ import type { BeagleDogTrialsSummaryDto } from "@beagle/contracts";
 import type {
   BeagleTrialDogSummaryAggregateDb,
   BeagleTrialDogSummarySourceRowDb,
+  BeagleTrialSummaryOutcomesDb,
 } from "@beagle/db";
 
 type SummaryGroupKey = keyof BeagleDogTrialsSummaryDto;
+
+export const trialSummaryOutcomes: BeagleTrialSummaryOutcomesDb = {
+  withdrawalOrExclusionPrizeCodes: ["L", "S"],
+  withdrawalOrExclusionNotes: ["LUOPUI", "SULJETTU"],
+  interruptedNote: "KESKEYTETTY",
+};
 
 function isWithdrawalOrExclusion(
   row: BeagleTrialDogSummarySourceRowDb,
 ): boolean {
   return (
-    row.pa === "L" ||
-    row.pa === "S" ||
-    row.huomautus === "LUOPUI" ||
-    row.huomautus === "SULJETTU"
+    (row.pa !== null &&
+      trialSummaryOutcomes.withdrawalOrExclusionPrizeCodes.includes(row.pa)) ||
+    (row.huomautus !== null &&
+      trialSummaryOutcomes.withdrawalOrExclusionNotes.includes(row.huomautus))
   );
 }
 
@@ -44,7 +51,11 @@ const SUMMARY_GROUPS = [
   {
     key: "interrupted",
     dogRows: (rows: BeagleTrialDogSummarySourceRowDb[]) =>
-      rows.filter(isWithdrawalOrExclusion),
+      rows.filter(
+        (row) =>
+          row.huomautus === trialSummaryOutcomes.interruptedNote ||
+          isWithdrawalOrExclusion(row),
+      ),
   },
 ] as const satisfies ReadonlyArray<{
   key: SummaryGroupKey;

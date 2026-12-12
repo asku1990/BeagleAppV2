@@ -178,6 +178,7 @@ export {
   type BeagleTrialDogSummaryAggregateDb,
   type BeagleTrialDogSummarySourceDb,
   type BeagleTrialDogSummarySourceRowDb,
+  type BeagleTrialSummaryOutcomesDb,
   type BeagleTrialDogRowDb,
   type BeagleTrialSearchRequestDb,
   type BeagleTrialSearchResponseDb,

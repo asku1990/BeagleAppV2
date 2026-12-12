@@ -16,7 +16,10 @@ import type { ServiceResult } from "@server/core/result";
 import { parseDogId } from "@server/dogs/core";
 import { formatTrialAward } from "@server/trials/core";
 import { canRenderTrialDogPdf } from "@server/trials/pdf";
-import { buildBeagleDogTrialsSummary } from "./internal/beagle-dog-trials-summary";
+import {
+  buildBeagleDogTrialsSummary,
+  trialSummaryOutcomes,
+} from "./internal/beagle-dog-trials-summary";
 
 function emptyTrialsSummary(): BeagleDogTrialsSummaryDto {
   return {
@@ -113,7 +116,10 @@ export async function getBeagleDogTrialsService(
         ? emptyTrialsSummary()
         : buildBeagleDogTrialsSummary({
             dogName: identity.name,
-            ...(await getBeagleTrialSummarySourceForDogDb(parsedDogId)),
+            ...(await getBeagleTrialSummarySourceForDogDb(
+              parsedDogId,
+              trialSummaryOutcomes,
+            )),
           });
 
     log.info(

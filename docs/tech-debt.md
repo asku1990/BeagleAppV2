@@ -26,6 +26,15 @@ Use this format for new entries:
 
 ## Entries
 
+## 2026-12-13 - Verify trial summary parity in PostgreSQL
+
+- Area: Ajokokeet laaja, dog and whole-breed summaries.
+- Issue: The repository test verifies bound SQL parameters and maps mocked aggregates.
+- Impact: Tests do not exercise PostgreSQL group membership or averages.
+- Suggested fix: Use the same trial fixture for the dog summary and a PostgreSQL aggregate, then compare counts and averages.
+- Trigger to revisit: Next change to summary membership or aggregate rules.
+- Ticket: Unassigned follow-up from BEJ-149.
+
 ## 2026-12-09 - Batch public dog profile sibling reads
 
 - Area: Public dog profile sibling lookup.

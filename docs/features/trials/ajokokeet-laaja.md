@@ -41,15 +41,17 @@ The server calculates these stats from already loaded dog trial era rows. The st
 
 The summary is rendered below the trial rows. The `YHTEENVETO` card header can show the v1-style LT/era stats line before the grouped averages. Each group uses the same filter for the selected dog row and the `KOKO ROTU` row.
 
-| DTO field         | V1 heading       | Filter                  |
-| ----------------- | ---------------- | ----------------------- |
-| `allTrials`       | Kaikki kokeet    | all trial rows          |
-| `drivenTrials`    | Ajoon johtaneet  | `yva > 0`               |
-| `noPrize`         | Ei palkintosijaa | `pa = "0"`              |
-| `prizePlacements` | Palkintosijoille | `pa IN ("1", "2", "3")` |
-| `interrupted`     | Keskeytyneet     | `pa IN ("L", "S")`      |
+| DTO field         | V1 heading       | Filter                                                                     |
+| ----------------- | ---------------- | -------------------------------------------------------------------------- |
+| `allTrials`       | Kaikki kokeet    | all trial rows                                                             |
+| `drivenTrials`    | Ajoon johtaneet  | `yva > 0`                                                                  |
+| `noPrize`         | Ei palkintosijaa | `pa = "0"`, excluding `LUOPUI` and `SULJETTU`                              |
+| `prizePlacements` | Palkintosijoille | `pa IN ("1", "2", "3")`, excluding `LUOPUI` and `SULJETTU`                 |
+| `interrupted`     | Keskeytyneet     | `pa IN ("L", "S")` or `huomautus IN ("LUOPUI", "SULJETTU", "KESKEYTETTY")` |
 
 `pa` is the legacy AJOK prize/result code from the imported trial entry. The dog row is omitted for a group when the selected dog has no matching rows. The `KOKO ROTU` row can still render for that group.
+
+The groups can overlap: a `KESKEYTETTY` entry with `pa = "0"` counts in both `Keskeytyneet` and `Ei palkintosijaa`. A `KESKEYTETTY` entry with a recorded prize placement counts in both `Keskeytyneet` and `Palkintosijoille`.
 
 ## Aggregate Rules
 
@@ -71,11 +73,11 @@ The MI/PMI split follows the current v2 trial rule-window mapping. Do not change
 
 ## Layer Ownership
 
-- `packages/db`: persistence queries and efficient grouped `KOKO ROTU` aggregate reads.
-- `packages/server`: business rules, dog-specific grouping, aggregate DTO shaping, and empty-summary fallback.
+- `packages/db`: persistence queries and grouped `KOKO ROTU` aggregates using outcome codes supplied by the server.
+- `packages/server`: outcome codes shared by both summary rows, dog-specific grouping, aggregate DTO shaping, and empty-summary fallback.
 - `apps/web`: rendering order, labels, responsive table layout, copy/link controls, and local UI state only.
 
-Business logic for summary membership and aggregate semantics belongs in `packages/server` or lower. The web layer should not infer group membership from raw rows.
+`packages/server` defines the outcome codes used to classify withdrawals, exclusions, and interrupted trials. `packages/db` uses those codes as SQL parameters. The web layer renders the resulting groups.
 
 ## V1 Parity Notes
 
