@@ -95,6 +95,7 @@ describe("trial pdf api route", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/pdf");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex");
     expect(getTrialDogPdfDataServiceMock).toHaveBeenCalledWith("entry-1", {
       requestId: "req-1",
     });

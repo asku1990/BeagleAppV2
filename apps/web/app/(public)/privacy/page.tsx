@@ -1,5 +1,13 @@
+import type { Metadata } from "next";
 import { beagleTheme } from "@/components/ui/beagle-theme";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  title: "Tietosuojaseloste – Beagletietokanta",
+  description:
+    "Tietoa siitä, miten Suomen Beaglejärjestö käsittelee henkilötietoja Beagletietokannassa.",
+  robots: { index: false },
+};
 
 const lastUpdated = "29.8.2026";
 

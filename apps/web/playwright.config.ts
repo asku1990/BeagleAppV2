@@ -6,6 +6,7 @@ function resolveWebServerCommand(): string {
 
 export default defineConfig({
   testDir: "../../tests/e2e",
+  testIgnore: "seo-standalone.spec.ts",
   reporter: [
     ["list"],
     ["html", { open: "never", outputFolder: "../../playwright-report" }],

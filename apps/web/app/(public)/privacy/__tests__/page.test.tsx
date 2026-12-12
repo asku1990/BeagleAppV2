@@ -2,9 +2,17 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import PrivacyPage from "../page";
+import PrivacyPage, { metadata } from "../page";
 
 describe("privacy page", () => {
+  it("has a dedicated description and asks search engines not to index it", () => {
+    expect(metadata).toMatchObject({
+      title: "Tietosuojaseloste – Beagletietokanta",
+      description: expect.stringContaining("käsittelee henkilötietoja"),
+      robots: { index: false },
+    });
+  });
+
   it("describes the current controller, data flow, and privacy boundaries", () => {
     const html = renderToStaticMarkup(<PrivacyPage />);
 

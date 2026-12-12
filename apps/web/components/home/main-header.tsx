@@ -10,7 +10,14 @@ export function MainHeader() {
     <FeatureHeroHeader
       logoAlt={t("home.hero.logoAlt")}
       title={t("home.hero.title")}
-      description={t("home.hero.description")}
+      description={
+        <>
+          <span className="block font-medium">
+            {t("home.hero.organization")}
+          </span>
+          {t("home.hero.description")}
+        </>
+      }
     />
   );
 }

@@ -1,5 +1,6 @@
 export const fiHomeMessages = {
-  "home.hero.title": "Suomen Beaglejärjestö- Finska Beagleklubben r.y.",
+  "home.hero.title": "Beagletietokanta",
+  "home.hero.organization": "Suomen Beaglejärjestö - Finska Beagleklubben r.y.",
   "home.hero.description":
     "Tietokannassa on Suomessa rekisteröidyt Beaglet sekä koe ja näyttelytuloksia.",
   "home.hero.logoAlt": "Suomen Beaglejärjestön logo",
@@ -18,7 +19,8 @@ export const fiHomeMessages = {
 } as const;
 
 export const svHomeMessages = {
-  "home.hero.title": "Suomen Beaglejärjestö- Finska Beagleklubben r.y.",
+  "home.hero.title": "Beagledatabasen",
+  "home.hero.organization": fiHomeMessages["home.hero.organization"],
   "home.hero.description":
     "I databasen finns beaglar registrerade i Finland samt resultat från jaktprov och utställningar.",
   "home.hero.logoAlt": "Finlands Beagleförbunds logotyp",

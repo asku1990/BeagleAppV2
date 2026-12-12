@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Providers } from "@/lib/providers";
 import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, isLocale } from "@/lib/i18n/types";
+import { SITE_URL } from "@/lib/public/beagle/seo";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: SITE_URL,
   title: "Suomen Beaglejärjestö- Finska Beagleklubben r.y.",
   description: "Suomen Beaglejärjestö- Finska Beagleklubben r.y. tietokanta",
   icons: {
