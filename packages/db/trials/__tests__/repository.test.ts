@@ -1047,6 +1047,13 @@ describe("getBeagleTrialSummarySourceForDogDb", () => {
     );
     expect(trialEntryFindManyMock).toHaveBeenCalledTimes(1);
     expect(queryRawMock).toHaveBeenCalledTimes(1);
+    const query = queryRawMock.mock.calls[0]?.[0] as { strings: string[] };
+    const interruptedSql = query.strings
+      .join("?")
+      .split("SELECT 'interrupted'")[1];
+    expect(interruptedSql).toContain(
+      `OR entry."huomautus" IN ('LUOPUI', 'SULJETTU', 'KESKEYTETTY')`,
+    );
     expect(result).toEqual({
       dogRows: [
         {

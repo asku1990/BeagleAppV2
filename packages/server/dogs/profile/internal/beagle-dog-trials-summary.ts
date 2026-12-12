@@ -44,7 +44,10 @@ const SUMMARY_GROUPS = [
   {
     key: "interrupted",
     dogRows: (rows: BeagleTrialDogSummarySourceRowDb[]) =>
-      rows.filter(isWithdrawalOrExclusion),
+      rows.filter(
+        (row) =>
+          row.huomautus === "KESKEYTETTY" || isWithdrawalOrExclusion(row),
+      ),
   },
 ] as const satisfies ReadonlyArray<{
   key: SummaryGroupKey;

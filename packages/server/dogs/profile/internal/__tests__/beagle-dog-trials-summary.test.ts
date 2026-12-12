@@ -21,20 +21,21 @@ function row(
 }
 
 describe("buildBeagleDogTrialsSummary", () => {
-  it("uses huomautus to keep withdrawals and exclusions out of PA groups", () => {
+  it("counts interrupted trials without removing their recorded prizes from the prize groups", () => {
     const result = buildBeagleDogTrialsSummary({
       dogName: "Ajometsan Aada",
       dogRows: [
         row({ pa: "0", huomautus: "LUOPUI" }),
         row({ pa: "1", huomautus: "SULJETTU" }),
         row({ pa: "2", huomautus: "KESKEYTETTY" }),
+        row({ pa: "0", huomautus: "KESKEYTETTY" }),
       ],
       breedSummaries: [],
     });
 
-    expect(result.noPrize).toEqual([]);
+    expect(result.noPrize[0]).toMatchObject({ count: 1 });
     expect(result.prizePlacements[0]).toMatchObject({ count: 1 });
-    expect(result.interrupted[0]).toMatchObject({ count: 2 });
+    expect(result.interrupted[0]).toMatchObject({ label: "dog", count: 4 });
   });
 
   it("builds v1-style all-trials summary rows for the dog and whole breed", () => {

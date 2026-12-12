@@ -124,7 +124,7 @@ async function getBreedSummaryAggregatesDb(): Promise<
     SELECT 'interrupted' AS "groupKey", ${aggregateSelect}
     ${aggregateFrom}
     WHERE entry."pa" IN ('L', 'S')
-      OR entry."huomautus" IN ('LUOPUI', 'SULJETTU')
+      OR entry."huomautus" IN ('LUOPUI', 'SULJETTU', 'KESKEYTETTY')
   `);
 
   return rows.map(mapBreedSummaryAggregateRow);

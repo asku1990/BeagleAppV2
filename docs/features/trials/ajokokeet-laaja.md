@@ -41,15 +41,17 @@ The server calculates these stats from already loaded dog trial era rows. The st
 
 The summary is rendered below the trial rows. The `YHTEENVETO` card header can show the v1-style LT/era stats line before the grouped averages. Each group uses the same filter for the selected dog row and the `KOKO ROTU` row.
 
-| DTO field         | V1 heading       | Filter                  |
-| ----------------- | ---------------- | ----------------------- |
-| `allTrials`       | Kaikki kokeet    | all trial rows          |
-| `drivenTrials`    | Ajoon johtaneet  | `yva > 0`               |
-| `noPrize`         | Ei palkintosijaa | `pa = "0"`              |
-| `prizePlacements` | Palkintosijoille | `pa IN ("1", "2", "3")` |
-| `interrupted`     | Keskeytyneet     | `pa IN ("L", "S")`      |
+| DTO field         | V1 heading       | Filter                                                                     |
+| ----------------- | ---------------- | -------------------------------------------------------------------------- |
+| `allTrials`       | Kaikki kokeet    | all trial rows                                                             |
+| `drivenTrials`    | Ajoon johtaneet  | `yva > 0`                                                                  |
+| `noPrize`         | Ei palkintosijaa | `pa = "0"`, excluding `LUOPUI` and `SULJETTU`                              |
+| `prizePlacements` | Palkintosijoille | `pa IN ("1", "2", "3")`, excluding `LUOPUI` and `SULJETTU`                 |
+| `interrupted`     | Keskeytyneet     | `pa IN ("L", "S")` or `huomautus IN ("LUOPUI", "SULJETTU", "KESKEYTETTY")` |
 
 `pa` is the legacy AJOK prize/result code from the imported trial entry. The dog row is omitted for a group when the selected dog has no matching rows. The `KOKO ROTU` row can still render for that group.
+
+The groups can overlap: a `KESKEYTETTY` entry with `pa = "0"` counts in both `Keskeytyneet` and `Ei palkintosijaa`. An interrupted entry with a recorded prize placement likewise counts in both groups.
 
 ## Aggregate Rules
 
