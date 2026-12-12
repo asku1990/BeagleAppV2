@@ -21,21 +21,34 @@ function row(
 }
 
 describe("buildBeagleDogTrialsSummary", () => {
-  it("counts interrupted trials without removing their recorded prizes from the prize groups", () => {
+  it("includes K, L and S trials once in the interrupted aggregates and preserves prize grouping", () => {
     const result = buildBeagleDogTrialsSummary({
       dogName: "Ajometsan Aada",
       dogRows: [
         row({ pa: "0", huomautus: "LUOPUI" }),
         row({ pa: "1", huomautus: "SULJETTU" }),
-        row({ pa: "2", huomautus: "KESKEYTETTY" }),
-        row({ pa: "0", huomautus: "KESKEYTETTY" }),
+        row({ pa: "0", huomautus: "KESKEYTETTY", piste: 20, haku: 6 }),
+        row({ pa: "1", huomautus: "KESKEYTETTY", piste: 40 }),
+        row({ pa: "2", huomautus: "KESKEYTETTY", piste: 60, haku: 8 }),
+        row({ pa: "3", huomautus: "KESKEYTETTY", piste: 80 }),
+        row({ huomautus: "KESKEYTETTY", piste: 100 }),
+        row({ pa: "L" }),
+        row({ pa: "S" }),
+        row({ pa: "L", huomautus: "LUOPUI" }),
+        row({ pa: "0", piste: 50, haku: 10 }),
+        row({}),
       ],
       breedSummaries: [],
     });
 
-    expect(result.noPrize[0]).toMatchObject({ count: 1 });
-    expect(result.prizePlacements[0]).toMatchObject({ count: 1 });
-    expect(result.interrupted[0]).toMatchObject({ label: "dog", count: 4 });
+    expect(result.noPrize[0]).toMatchObject({ count: 2, points: 35 });
+    expect(result.prizePlacements[0]).toMatchObject({ count: 3, points: 60 });
+    expect(result.interrupted[0]).toMatchObject({
+      label: "dog",
+      count: 10,
+      points: 30,
+      haku: 7,
+    });
   });
 
   it("builds v1-style all-trials summary rows for the dog and whole breed", () => {

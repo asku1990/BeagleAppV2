@@ -147,6 +147,19 @@ export type BeagleTrialDogSummarySourceRowDb = {
   trialRuleWindowId: string | null;
 };
 
+type TrialSummaryNote = NonNullable<
+  BeagleTrialDogSummarySourceRowDb["huomautus"]
+>;
+
+export type BeagleTrialSummaryOutcomesDb = {
+  withdrawalOrExclusionPrizeCodes: readonly [string, ...string[]];
+  withdrawalOrExclusionNotes: readonly [
+    TrialSummaryNote,
+    ...TrialSummaryNote[],
+  ];
+  interruptedNote: TrialSummaryNote;
+};
+
 export type BeagleTrialDogSummaryGroupKeyDb =
   | "allTrials"
   | "drivenTrials"

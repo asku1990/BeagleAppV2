@@ -17,6 +17,7 @@ export type {
   BeagleTrialDogSummaryAggregateDb,
   BeagleTrialDogSummarySourceDb,
   BeagleTrialDogSummarySourceRowDb,
+  BeagleTrialSummaryOutcomesDb,
   BeagleTrialDogEraRowDb,
   BeagleTrialDogRowDb,
   BeagleTrialSearchRequestDb,

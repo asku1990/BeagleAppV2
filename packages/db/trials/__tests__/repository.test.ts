@@ -1037,7 +1037,11 @@ describe("getBeagleTrialSummarySourceForDogDb", () => {
       },
     ]);
 
-    const result = await getBeagleTrialSummarySourceForDogDb("dog-1");
+    const result = await getBeagleTrialSummarySourceForDogDb("dog-1", {
+      withdrawalOrExclusionPrizeCodes: ["L", "S"],
+      withdrawalOrExclusionNotes: ["LUOPUI", "SULJETTU"],
+      interruptedNote: "KESKEYTETTY",
+    });
 
     expect(trialEntryFindManyMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1047,13 +1051,43 @@ describe("getBeagleTrialSummarySourceForDogDb", () => {
     );
     expect(trialEntryFindManyMock).toHaveBeenCalledTimes(1);
     expect(queryRawMock).toHaveBeenCalledTimes(1);
-    const query = queryRawMock.mock.calls[0]?.[0] as { strings: string[] };
-    const interruptedSql = query.strings
+    const query = queryRawMock.mock.calls[0]?.[0] as {
+      strings: string[];
+      values: unknown[];
+    };
+    const summaryGroups = query.strings
       .join("?")
-      .split("SELECT 'interrupted'")[1];
-    expect(interruptedSql).toContain(
-      `OR entry."huomautus" IN ('LUOPUI', 'SULJETTU', 'KESKEYTETTY')`,
+      .replace(/\s+/g, " ")
+      .split(" UNION ALL ");
+    const prizeEligibility =
+      `AND (entry."huomautus" IS NULL OR entry."huomautus" NOT IN ` +
+      `(?::"TrialEntryHuomautus",?::"TrialEntryHuomautus"))`;
+    expect(
+      summaryGroups.find((sql) => sql.includes("SELECT 'noPrize'")),
+    ).toContain(prizeEligibility);
+    expect(
+      summaryGroups.find((sql) => sql.includes("SELECT 'prizePlacements'")),
+    ).toContain(prizeEligibility);
+    expect(
+      summaryGroups.find((sql) => sql.includes("SELECT 'interrupted'")),
+    ).toContain(
+      `WHERE entry."pa" IN (?,?) OR entry."huomautus" IN ` +
+        `( ?::"TrialEntryHuomautus",?::"TrialEntryHuomautus", ?::"TrialEntryHuomautus" )`,
     );
+    expect(query.values).toEqual([
+      // No prize
+      "LUOPUI",
+      "SULJETTU",
+      // Prize placements
+      "LUOPUI",
+      "SULJETTU",
+      // Interrupted
+      "L",
+      "S",
+      "LUOPUI",
+      "SULJETTU",
+      "KESKEYTETTY",
+    ]);
     expect(result).toEqual({
       dogRows: [
         {

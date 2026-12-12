@@ -6,6 +6,7 @@ import type {
   BeagleTrialDogSummaryGroupKeyDb,
   BeagleTrialDogSummarySourceDb,
   BeagleTrialDogSummarySourceRowDb,
+  BeagleTrialSummaryOutcomesDb,
 } from "./types";
 
 type DecimalLike = { toNumber(): number };
@@ -76,9 +77,21 @@ function mapBreedSummaryAggregateRow(
   };
 }
 
-async function getBreedSummaryAggregatesDb(): Promise<
-  BeagleTrialDogSummaryAggregateDb[]
-> {
+async function getBreedSummaryAggregatesDb(
+  outcomes: BeagleTrialSummaryOutcomesDb,
+): Promise<BeagleTrialDogSummaryAggregateDb[]> {
+  const withdrawalOrExclusionPrizeCodes = Prisma.join(
+    outcomes.withdrawalOrExclusionPrizeCodes,
+  );
+  const withdrawalOrExclusionNotes = Prisma.join(
+    outcomes.withdrawalOrExclusionNotes.map(
+      (note) => Prisma.sql`${note}::"TrialEntryHuomautus"`,
+    ),
+  );
+  const eligibleForPrizeGrouping = Prisma.sql`
+    (entry."huomautus" IS NULL
+      OR entry."huomautus" NOT IN (${withdrawalOrExclusionNotes}))
+  `;
   const aggregateSelect = Prisma.sql`
     COUNT(*)::int AS "count",
     ROUND(AVG(COALESCE(entry."piste", 0)), 2) AS "points",
@@ -112,19 +125,19 @@ async function getBreedSummaryAggregatesDb(): Promise<
     SELECT 'noPrize' AS "groupKey", ${aggregateSelect}
     ${aggregateFrom}
     WHERE entry."pa" = '0'
-      AND entry."huomautus" IS DISTINCT FROM 'LUOPUI'
-      AND entry."huomautus" IS DISTINCT FROM 'SULJETTU'
+      AND ${eligibleForPrizeGrouping}
     UNION ALL
     SELECT 'prizePlacements' AS "groupKey", ${aggregateSelect}
     ${aggregateFrom}
     WHERE entry."pa" IN ('1', '2', '3')
-      AND entry."huomautus" IS DISTINCT FROM 'LUOPUI'
-      AND entry."huomautus" IS DISTINCT FROM 'SULJETTU'
+      AND ${eligibleForPrizeGrouping}
     UNION ALL
     SELECT 'interrupted' AS "groupKey", ${aggregateSelect}
     ${aggregateFrom}
-    WHERE entry."pa" IN ('L', 'S')
-      OR entry."huomautus" IN ('LUOPUI', 'SULJETTU', 'KESKEYTETTY')
+    WHERE entry."pa" IN (${withdrawalOrExclusionPrizeCodes})
+      OR entry."huomautus" IN (
+        ${withdrawalOrExclusionNotes}, ${outcomes.interruptedNote}::"TrialEntryHuomautus"
+      )
   `);
 
   return rows.map(mapBreedSummaryAggregateRow);
@@ -132,6 +145,7 @@ async function getBreedSummaryAggregatesDb(): Promise<
 
 export async function getBeagleTrialSummarySourceForDogDb(
   dogId: string,
+  outcomes: BeagleTrialSummaryOutcomesDb,
 ): Promise<BeagleTrialDogSummarySourceDb> {
   const select = {
     pa: true,
@@ -155,7 +169,7 @@ export async function getBeagleTrialSummarySourceForDogDb(
       where: { dogId },
       select,
     }),
-    getBreedSummaryAggregatesDb(),
+    getBreedSummaryAggregatesDb(outcomes),
   ]);
 
   return {

@@ -212,6 +212,11 @@ describe("getBeagleDogTrialsService", () => {
     });
     expect(getBeagleTrialSummarySourceForDogDbMock).toHaveBeenCalledWith(
       "dog_1",
+      {
+        withdrawalOrExclusionPrizeCodes: ["L", "S"],
+        withdrawalOrExclusionNotes: ["LUOPUI", "SULJETTU"],
+        interruptedNote: "KESKEYTETTY",
+      },
     );
     expect(toBusinessDateOnlyMock).toHaveBeenCalledWith(
       new Date("2024-02-01T00:00:00.000Z"),
