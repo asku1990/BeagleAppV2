@@ -18,9 +18,13 @@ This project uses a user-facing changelog format.
 
 ### Fixed
 
-- Ajokokeet laaja -yhteenvedon Keskeytyneet-vertailu huomioi keskeytetyt kokeet sekä koiran että koko rodun luvuissa.
-
 ### Removed
+
+## [1.2.9] - 2026-12-13
+
+### Fixed
+
+- Ajokokeet laaja -yhteenvedon Keskeytyneet-vertailu huomioi keskeytetyt kokeet sekä koiran että koko rodun luvuissa.
 
 ## [1.2.8] - 2026-12-12
 
