@@ -9,6 +9,14 @@ to the canonical development hostname while preserving the requested path and
 query string. Both hostnames must remain assigned to the Vercel project with
 valid TLS certificates so the redirect can be served over HTTPS.
 
+## Develop and preview indexing
+
+Keep Deployment Protection enabled for Develop and use Shareable Links when
+testers need access. Leave `SEO_ALLOW_INDEXING` unset on Vercel. Even when a
+tester can access the deployment, the app returns `X-Robots-Tag: noindex` on
+pages, `/robots.txt` does not advertise a sitemap, and `/sitemap.xml` returns 404. Verify those responses on both the custom Develop hostname and a preview
+URL when checking a release.
+
 ## Option A: project root at repository root
 
 - Root Directory: `.`

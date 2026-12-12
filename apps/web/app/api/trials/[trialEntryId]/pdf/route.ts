@@ -137,6 +137,8 @@ export async function GET(
           "Content-Disposition":
             'inline; filename="ajok-koirakohtainen-poytakirja.pdf"',
           "Content-Type": "application/pdf",
+          // Public trial protocols may include personal data.
+          "X-Robots-Tag": "noindex",
         },
       }),
       {

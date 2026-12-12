@@ -13,6 +13,22 @@
     { "action": "shell", "resource": "pnpm --filter @beagle/web typecheck", "effect": "allow" },
     { "action": "shell", "resource": "pnpm --filter @beagle/server typecheck", "effect": "allow" },
     { "action": "shell", "resource": "pnpm --filter @beagle/web lint", "effect": "allow" },
-    { "action": "shell", "resource": "pnpm --filter @beagle/server lint", "effect": "allow" }
+    { "action": "shell", "resource": "pnpm --filter @beagle/server lint", "effect": "allow" },
+    // SEO build and HTTP verification use only the local development environment.
+    {
+      "action": "shell",
+      "resource": "SEO_ALLOW_INDEXING=false pass-cli run --env-file .env.local -- pnpm --filter @beagle/web build",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pass-cli run --env-file .env.local -- pnpm --filter @beagle/web test:playwright --config playwright.seo.config.ts",
+      "effect": "allow"
+    },
+    {
+      "action": "shell",
+      "resource": "pass-cli run --env-file .env.local -- pnpm test:playwright smoke.spec.ts",
+      "effect": "allow"
+    }
   ]
 }

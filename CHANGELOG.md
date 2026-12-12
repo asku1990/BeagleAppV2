@@ -14,7 +14,11 @@ This project uses a user-facing changelog format.
 
 ### Added
 
+- Beagletietokannan etusivulle lisättiin sivukartta ja linkkien jakoesikatselun tiedot.
+
 ### Changed
+
+- Etusivu esittelee palvelun Beagletietokantana. Hakukoneita pyydetään indeksoimaan vain tuotannon etusivu.
 
 ### Fixed
 

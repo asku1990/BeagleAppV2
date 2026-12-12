@@ -149,6 +149,10 @@ Configure these settings on `beagle-app-prod` before the first runtime test:
 - `BETTER_AUTH_URL`: `https://tietokanta.beaglejarjesto.fi`
 - `CORS_ORIGINS`: `https://tietokanta.beaglejarjesto.fi`
 - `KOIRATIETOKANTA_RESULTS_API_SECRET`: required for the AJOK result integration
+- `SEO_ALLOW_INDEXING=true`: enable indexing of the homepage on the canonical
+  production hostname. Set this in the Production slot's runtime settings only,
+  preferably as a deployment slot setting so it stays with Production on swaps.
+  Leave it unset elsewhere. The build does not need this setting.
 
 These settings are optional unless production overrides the application
 defaults:
@@ -163,3 +167,32 @@ setting it only in App Service would not change the deployed client.
 
 Ensure the Azure PostgreSQL firewall or private networking permits connections
 from the App Service before testing database-backed routes.
+
+### Search indexing verification after deployment
+
+1. Check that `https://tietokanta.beaglejarjesto.fi/` returns 200 with its own
+   URL as the canonical, the homepage title, Open Graph metadata and
+   `WebSite` JSON-LD, and without `noindex`. The App Service default hostname
+   must still return `X-Robots-Tag: noindex` if it is publicly reachable.
+2. Check that `/robots.txt` allows crawlers to read pages and points to
+   `/sitemap.xml`. The sitemap must list only the canonical homepage.
+3. Check `noindex` on `/privacy`, a valid public dog profile, search and
+   results pages, and `X-Robots-Tag: noindex` on a generated trial PDF.
+   Verify that the WWW redirect still preserves the path and query.
+4. Submit the production sitemap in Google Search Console and Bing Webmaster
+   Tools and request a homepage crawl. Verify the selected canonical and
+   indexing status; allow time for privacy and other excluded pages to drop
+   out after recrawling. When checking Ecosia, note which search provider
+   supplied the result. Monitor Azure requests and PostgreSQL load before
+   expanding the sitemap.
+
+To verify the runtime indexing switch before deployment, build locally with
+indexing disabled and run the standalone HTTP tests from the repository root:
+
+```bash
+SEO_ALLOW_INDEXING=false pass-cli run --env-file .env.local -- pnpm --filter @beagle/web build
+pass-cli run --env-file .env.local -- pnpm --filter @beagle/web test:playwright --config playwright.seo.config.ts
+```
+
+The test starts the same build with indexing enabled and disabled on loopback,
+then verifies responses for the production hostname and a non-production hostname.

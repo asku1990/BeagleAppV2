@@ -1,3 +1,4 @@
+import { unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
 import { describe, expect, it } from "vitest";
 import nextConfig from "../next.config";
 
@@ -31,5 +32,20 @@ describe("Next.js redirects", () => {
         permanent: true,
       },
     ]);
+  });
+
+  it.each([
+    "tietokanta.beaglejarjesto.fi",
+    "develop.tietokanta.beaglejarjesto.fi",
+  ])("returns a 308 preserving the path and query on www.%s", async (host) => {
+    const path = "/privacy?source=test";
+    const response = await unstable_getResponseFromNextConfig({
+      url: `https://www.${host}${path}`,
+      nextConfig,
+      headers: { host: `www.${host}` },
+    });
+
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(`https://${host}${path}`);
   });
 });
