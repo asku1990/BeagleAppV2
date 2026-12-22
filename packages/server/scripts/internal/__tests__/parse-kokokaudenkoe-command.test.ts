@@ -35,6 +35,30 @@ describe("KOKOKAUDENKOE repair command", () => {
     ).toThrow(UsageError);
   });
 
+  it("rejects an inherited non-default port for local and staging targets", () => {
+    expect(() =>
+      parseKokokaudenkoeCommand(["--apply", ...dates], {
+        DATABASE_URL: "postgresql://127.0.0.1/beagle_db_v2",
+        PGPORT: "5433",
+      }),
+    ).toThrow(/PGPORT/);
+    expect(() =>
+      parseKokokaudenkoeCommand(dryRun, { ...staging, PGPORT: "5433" }),
+    ).toThrow(/PGPORT/);
+  });
+
+  it("accepts the default port and respects an explicit URL port", () => {
+    expect(
+      parseKokokaudenkoeCommand(dryRun, { ...staging, PGPORT: "5432" }).mode,
+    ).toBe("dry-run");
+    expect(
+      parseKokokaudenkoeCommand(["--dry-run", ...dates], {
+        ...local,
+        PGPORT: "5433",
+      }).mode,
+    ).toBe("dry-run");
+  });
+
   it("requires a separate confirmation for staging writes", () => {
     expect(parseKokokaudenkoeCommand(dryRun, staging)).toMatchObject({
       staging: true,

@@ -61,7 +61,8 @@ event needs its dog at the first commit.
 Wait for any refresh to finish. Pause API and admin writes until both writers
 support the new keys. Verify PostgreSQL 16+, the [migration](../../packages/db/prisma/migrations/20261222120000_ajok_season_trial_events/migration.sql)
 and a regenerated Prisma Client. Runtime and migrations must use the same
-explicit `DATABASE_URL`.
+explicit `DATABASE_URL`. If the URL omits the port, leave `PGPORT` unset
+or set it to `5432`.
 
 **Local** (`beagle_db_v2` on loopback port 5432):
 

@@ -62,6 +62,10 @@ export function parseKokokaudenkoeCommand(
   if (!["postgres:", "postgresql:"].includes(url.protocol) || url.hash) {
     throw new UsageError("Expected a PostgreSQL target");
   }
+  // pg inherits PGPORT when the URL omits the port we validate as 5432.
+  if (!url.port && env.PGPORT && env.PGPORT !== "5432") {
+    throw new UsageError("Set the port in DATABASE_URL or unset PGPORT");
+  }
   if (staging) {
     if (!isStagingTarget(url, env.KOKOKAUDENKOE_STAGING_TARGET)) {
       throw new UsageError("Expected the configured staging database with TLS");
