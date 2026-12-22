@@ -11,7 +11,11 @@ async function main() {
     process.argv.slice(2),
     process.env,
   );
-  const report = await repairSeasonTrials({ from, to }, mode);
+  const report = await repairSeasonTrials({ from, to }, mode).catch(() => {
+    // The use case has already logged the failure.
+    process.exitCode = 1;
+  });
+  if (!report) return;
   console.log(
     JSON.stringify(
       { target: staging ? "staging" : "local", from, to, ...report },
@@ -24,13 +28,9 @@ async function main() {
 
 main()
   .catch((error: unknown) => {
-    const code =
-      error instanceof Error && "code" in error ? error.code : undefined;
     console.error(
       "Season-long trial repair failed.",
-      error instanceof UsageError
-        ? error.message
-        : (code ?? "Verification or database error."),
+      error instanceof UsageError ? error.message : "Unexpected command error.",
     );
     process.exitCode = 1;
   })

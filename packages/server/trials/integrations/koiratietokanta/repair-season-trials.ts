@@ -2,6 +2,7 @@
 // dry run exits the interactive transaction by throwing a private rollback signal.
 import { isDeepStrictEqual } from "node:util";
 import { runSeasonTrialRepairDb } from "@beagle/db";
+import { withLogContext } from "@server/core/logger";
 import {
   planSeasonTrialRepair,
   type RepairRange,
@@ -30,8 +31,11 @@ export async function repairSeasonTrials(
   range: RepairRange,
   mode: RepairReport["mode"],
 ): Promise<RepairReport> {
+  const startedAt = Date.now();
+  let phase = "transaction";
   try {
     return await runSeasonTrialRepairDb(range, async (repository) => {
+      phase = "planning";
       const events = await repository.loadEvents();
       const windows = await repository.listRuleWindows();
       const { changes, issues } = planSeasonTrialRepair(events, windows, range);
@@ -58,7 +62,9 @@ export async function repairSeasonTrials(
 
       const ids = changes.map((change) => change.entryId);
       const before = await repository.readSnapshot(ids);
+      phase = "write";
       await repository.write(changes);
+      phase = "verification";
       const after = await repository.readSnapshot(ids);
       const remaining = await repository.loadEvents();
       if (
@@ -76,10 +82,29 @@ export async function repairSeasonTrials(
         details: eras.reduce((n, era) => n + era.lisatiedot.length, 0),
       };
       if (mode !== "apply") throw new DryRunRollback(report);
+      phase = "commit";
       return report;
     });
   } catch (error) {
     if (error instanceof DryRunRollback) return error.report;
+    // Database error messages can include raw rows and registration numbers.
+    const code = error instanceof Error && "code" in error ? error.code : null;
+    withLogContext({
+      layer: "service",
+      useCase: "trials.repairSeasonTrials",
+    }).error(
+      {
+        event: "repair_failed",
+        mode,
+        phase,
+        code:
+          typeof code === "string" && /^[A-Z0-9]{5}$/.test(code)
+            ? code
+            : "REPAIR_FAILED",
+        durationMs: Date.now() - startedAt,
+      },
+      "Season-long trial repair failed",
+    );
     throw error;
   }
 }

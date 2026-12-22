@@ -2,6 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { planSeasonTrialRepair } from "../internal/plan-season-trial-repair";
 import { repairSeasonTrials } from "../repair-season-trials";
 
+const logError = vi.hoisted(() => vi.fn());
+vi.mock("@server/core/logger", () => ({
+  withLogContext: () => ({ error: logError }),
+}));
+
 const db = vi.hoisted(() => ({
   rollback: vi.fn(),
   commit: vi.fn(),
@@ -187,6 +192,7 @@ describe("season-long trial repair transaction", () => {
     expect(db.repository.readSnapshot).toHaveBeenCalledTimes(2);
     expect(db.rollback).toHaveBeenCalledOnce();
     expect(db.commit).not.toHaveBeenCalled();
+    expect(logError).not.toHaveBeenCalled();
   });
 
   it("aborts before writing if a target key is already in use", async () => {
@@ -199,10 +205,19 @@ describe("season-long trial repair transaction", () => {
   });
 
   it("propagates constraint failures instead of reporting dry-run success", async () => {
-    db.repository.write.mockRejectedValueOnce(new Error("constraint"));
+    db.repository.write.mockRejectedValueOnce(
+      Object.assign(new Error("constraint: private row"), { code: "23514" }),
+    );
     await expect(repairSeasonTrials(range, "dry-run")).rejects.toThrow(
       "constraint",
     );
+    expect(logError).toHaveBeenCalledOnce();
+    expect(logError.mock.calls[0]?.[0]).toMatchObject({
+      mode: "dry-run",
+      phase: "write",
+      code: "23514",
+    });
+    expect(JSON.stringify(logError.mock.calls)).not.toContain("private row");
     expect(db.rollback).toHaveBeenCalledOnce();
   });
 
@@ -213,6 +228,10 @@ describe("season-long trial repair transaction", () => {
     await expect(repairSeasonTrials(range, "apply")).rejects.toThrow(
       "verification failed",
     );
+    expect(logError.mock.calls[0]?.[0]).toMatchObject({
+      mode: "apply",
+      phase: "verification",
+    });
     expect(db.rollback).toHaveBeenCalledOnce();
   });
 
