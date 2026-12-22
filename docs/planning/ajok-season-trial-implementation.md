@@ -1,8 +1,8 @@
 # Koiratietokanta AJOK: remaining season-long trial changes
 
-**Status:** Proposed, 2026-12-22. The [event model and repair plan](./ajok-season-trial-events.md)
-defines the identity rules. The migration is installed locally. The local dry
-run verified the expected counts and rolled back. The data repair is pending.
+**Status:** 2026-12-23. The [event model and repair plan](./ajok-season-trial-events.md)
+defines the identity rules. The local repair split 10 events into 24 and a
+repeat dry run found no pending events. Develop and production remain unverified.
 
 ## 1. Update the [AJOK upsert](../features/trials/koiratietokanta-api-ajok-upsert.md)
 
@@ -58,16 +58,43 @@ event needs its dog at the first commit.
 
 ## 4. Coordinate the data repair and rollout
 
-1. Apply the local migration, regenerate Prisma Client, and run the
-   [local dry run](../ops-env-safety.md). Compare counts with the sample in
-   the event model. Resolve every conflict, including manual or mixed events
-   that the API-only repair cannot convert automatically.
-2. Before an approved repair, verify a backup, pause API and admin writes, and
-   repeat the dry run. Apply the repair and confirm a further dry run finds
-   zero pending events. Keep writes paused until both updated paths are ready.
-3. If verification fails, keep writes paused. The old writer can recreate
-   shared events after conversion. The current script is local-only; staging
-   and production need a separately reviewed procedure before rollout.
+Wait for any refresh to finish. Pause API and admin writes until both writers
+support the new keys. Verify PostgreSQL 16+, the [migration](../../packages/db/prisma/migrations/20261222120000_ajok_season_trial_events/migration.sql)
+and a regenerated Prisma Client. Runtime and migrations must use the same
+explicit `DATABASE_URL`.
+
+**Local** (`beagle_db_v2` on loopback port 5432):
+
+```bash
+pass-cli run --env-file .env.local -- pnpm db:generate
+pass-cli run --env-file .env.local -- pnpm --filter @beagle/server repair:kokokaudenkoe --dry-run 2026-09-01 2026-12-22
+```
+
+**Develop:** [Check the staging host](../ops-env-safety.md#optional-explicit-host-check).
+Set `KOKOKAUDENKOE_STAGING_TARGET` in `.env.staging` to the `hostname:port/database`
+verified independently in the Develop provider settings. Use a direct URL with
+`sslmode=require`, `verify-ca` or `verify-full` and optionally `channel_binding=require`.
+
+```bash
+pass-cli run --env-file .env.staging -- pnpm --filter @beagle/db exec prisma migrate status
+pass-cli run --env-file .env.staging -- pnpm --filter @beagle/server repair:kokokaudenkoe --staging --dry-run 2026-09-01 2026-12-22
+```
+
+The inclusive range matches event dates or raw `Koepvm`. The dry run locks
+both tables, checks every sibling, exercises writes and constraints, verifies
+links and child IDs, then rolls back. Compare with the [sample](ajok-season-trial-events.md#repair-existing-data).
+Resolve conflicts first. Skip the repair if no events remain.
+
+After a clean dry run, verified backup and separate approval, replace `--dry-run`
+with `--apply`. Staging requires an additional one-time confirmation:
+
+```bash
+CONFIRM_KOKOKAUDENKOE_STAGING=YES pass-cli run --env-file .env.staging -- pnpm --filter @beagle/server repair:kokokaudenkoe --staging --apply 2026-09-01 2026-12-22
+```
+
+Repeat the dry run and expect zero pending events. The command excludes
+production. Azure runs migrations before switching application versions;
+schedule the production repair separately after both writers are compatible.
 
 ## 5. Remove one-off repair tooling after rollout
 
@@ -79,10 +106,10 @@ and admin writes use the new identity, and no rerun is expected.
 In a separate commit:
 
 - Remove `season-trial-repair.ts`, `season-trial-repair.test.ts`, `plan-season-trial-repair.ts`,
-  `repair-season-trials.ts`, `repair-season-trials.test.ts`, and
-  `repair-kokokaudenkoe.ts`.
+  `repair-season-trials.ts`, `repair-season-trials.test.ts`,
+  `repair-kokokaudenkoe.ts`, `parse-kokokaudenkoe-command.ts` and its tests.
 - Remove repair-only exports, the `repair:kokokaudenkoe` package script, and
-  its instructions in `docs/ops-env-safety.md`.
+  its link in `docs/ops-env-safety.md`.
 - Keep the Prisma schema, migration, database constraints and triggers,
   `season-trial-identity.ts`, and API and admin regression tests.
 - Check for stale references, run type checks, and rerun the trial tests.
