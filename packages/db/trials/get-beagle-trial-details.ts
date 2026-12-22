@@ -79,6 +79,7 @@ export async function getBeagleTrialDetailsDb(
           pa: true,
           huomautus: true,
           lk: true,
+          koetyyppi: true,
           sija: true,
           piste: true,
           tuom1: true,
@@ -120,6 +121,7 @@ export async function getBeagleTrialDetailsDb(
       award: entry.pa,
       huomautus: entry.huomautus,
       classCode: entry.lk,
+      koetyyppi: entry.koetyyppi,
       rank: entry.sija,
       points: toNumberOrNull(entry.piste),
       // Dog-row judge prefers the entry-level judge, then falls back to event judge.

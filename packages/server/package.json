@@ -1,6 +1,6 @@
 {
   "name": "@beagle/server",
-  "version": "1.2.9",
+  "version": "1.2.10",
   "private": true,
   "type": "module",
   "main": "./index.ts",
@@ -21,6 +21,7 @@
     "import:trials:validate-mirror:csv": "node --import tsx/esm scripts/imports/trial-mirror-validation/export-csv.ts",
     "import:phase3": "node --import tsx/esm scripts/imports/phase3/run.ts",
     "import:phase5": "node --import tsx/esm scripts/imports/phase5/run.ts",
+    "repair:kokokaudenkoe": "node --import tsx/esm scripts/repair-kokokaudenkoe.ts",
     "import:bootstrap": "node --import tsx/esm scripts/imports/bootstrap/run.ts",
     "import:issues": "node --import tsx/esm scripts/list-import-issues.ts",
     "import:issues:csv": "node --import tsx/esm scripts/export-import-issues-csv.ts"

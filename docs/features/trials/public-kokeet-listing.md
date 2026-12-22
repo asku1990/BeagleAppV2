@@ -13,6 +13,14 @@ view in a new tab, matching the v1 listing flow. The desktop table keeps all
 summary fields on one compact, non-wrapping row; mobile continues to use the
 stacked card presentation for usability.
 
+## Season-long trial placement
+
+Public trial detail rows include `koetyyppi` alongside the original `rank`.
+For `KOKOKAUDENKOE`, trial details, both dog profile views and their clipboard
+exports show `KK` even when the source reports `1 / 1`, `0 / 0` or no rank.
+This only affects placement display. Awards, summary calculations and the
+PDF's `- / KK` notation stay unchanged.
+
 ## Filtered YHTEENVETO
 
 The listing also renders a filtered `Yhteenveto` section before the long-term

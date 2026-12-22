@@ -625,7 +625,8 @@ describe("getBeagleTrialDetailsDb", () => {
           ke: null,
           pa: null,
           lk: null,
-          sija: null,
+          koetyyppi: "KOKOKAUDENKOE",
+          sija: "0",
           piste: { toNumber: () => 80 },
           tuom1: null,
           haku: null,
@@ -647,6 +648,10 @@ describe("getBeagleTrialDetailsDb", () => {
     expect(result?.trialEventId).toBe("event-1");
     expect(result?.dogCount).toBe(1);
     expect(result?.items.map((item) => item.id)).toEqual(["r1"]);
+    expect(result?.items[0]).toMatchObject({
+      koetyyppi: "KOKOKAUDENKOE",
+      rank: "0",
+    });
   });
 });
 
