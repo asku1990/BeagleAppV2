@@ -20,6 +20,14 @@ This project uses a user-facing changelog format.
 
 ### Removed
 
+## [1.2.10] - 2026-12-23
+
+### Fixed
+
+- Koko kauden kokeiden aiemmin yhteen liitetyt suoritukset näkyvät korjatuissa tuloksissa erillisinä tapahtumina omilla koepäivillään ja koepaikoillaan.
+- Koko kauden kokeen sijoituksena näkyy nyt KK koetuloksissa, koiran tiedoissa ja leikepöydälle kopioiduissa tuloksissa.
+- Koetuloksissa puuttuva sijoitus näytetään yhdenmukaisesti viivalla (-).
+
 ## [1.2.9] - 2026-12-13
 
 ### Fixed

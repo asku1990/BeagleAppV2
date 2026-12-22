@@ -98,6 +98,7 @@ describe("BeagleTrialDetailsPageContainer", () => {
             weather: "L",
             award: "Voi 1",
             classCode: "V",
+            koetyyppi: "KOKOKAUDENKOE",
             rank: "1",
             points: 88.5,
             judge: "Judge Main",
@@ -147,6 +148,7 @@ describe("BeagleTrialDetailsPageContainer", () => {
     expect(html).toContain("Helsinki");
     expect(html).toContain("FI-1/20");
     expect(html).toContain("Aatu");
+    expect(html).toContain(">KK<");
     expect(html).toContain("88,5");
     expect(html).toContain("trials.details.col.actions");
     expect(html).toContain('aria-label="trials.details.actions.copy"');
