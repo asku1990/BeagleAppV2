@@ -26,6 +26,15 @@ Use this format for new entries:
 
 ## Entries
 
+## 2026-12-23 - Prevent deadlocks during concurrent trial edits and deletions
+
+- Area: `packages/db`, admin trial writes and `check_kokokaudenkoe_entries`.
+- Issue: An event edit locks the event before its entries. A concurrent entry deletion locks the entry first, then the deferred trigger locks the event even for ordinary trials.
+- Impact: Reproduced locally on an ordinary trial. PostgreSQL aborts one transaction (`40P01`); the failed action must be retried.
+- Suggested fix: Align lock order or narrow trigger locking in a new migration. Retest with two connections and verify the one-entry constraint during concurrent writes.
+- Trigger to revisit: A reported deadlock or increased overlap between admin and API writes.
+- Ticket: Unassigned follow-up.
+
 ## 2026-12-23 - Remove the AJOK season-long trial repair tooling
 
 - Area: Koiratietokanta AJOK, `packages/server` and `packages/db`.

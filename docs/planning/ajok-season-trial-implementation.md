@@ -84,6 +84,8 @@ pass-cli run --env-file .env.staging -- pnpm --filter @beagle/server repair:koko
 The inclusive range matches event dates or raw `Koepvm`. The dry run locks
 both tables, checks every sibling, exercises writes and constraints, verifies
 links and child IDs, then rolls back. Compare with the [sample](ajok-season-trial-events.md#repair-existing-data).
+Before applying the repair, check audit history or source records for
+overwritten performances that the repair cannot recover.
 Resolve conflicts first. Skip the repair if no events remain.
 
 After a clean dry run, verified backup and separate approval, replace `--dry-run`
