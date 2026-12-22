@@ -3,6 +3,8 @@
 **Status:** Proposed as of 2026-12-22. Implementation and data repair are
 separate steps.
 
+See [remaining API, admin, and rollout work](./ajok-season-trial-implementation.md).
+
 ## What changes?
 
 The current [AJOK upsert](../features/trials/koiratietokanta-api-ajok-upsert.md)

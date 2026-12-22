@@ -1,3 +1,4 @@
+export { runSeasonTrialRepairDb } from "./season-trial-repair";
 export {
   upsertKoiratietokantaAjokResultDb,
   type KoiratietokantaAjokEntryDbInput,

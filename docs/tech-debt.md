@@ -26,6 +26,15 @@ Use this format for new entries:
 
 ## Entries
 
+## 2026-12-23 - Remove the AJOK season-long trial repair tooling
+
+- Area: Koiratietokanta AJOK, `packages/server` and `packages/db`.
+- Issue: The one-off repair command remains useful while the rollout is being verified.
+- Impact: Keeping it indefinitely leaves an unnecessary write command to maintain.
+- Suggested fix: Follow the [cleanup checklist](planning/ajok-season-trial-implementation.md#5-remove-one-off-repair-tooling-after-rollout) in a separate commit.
+- Trigger to revisit: After post-release monitoring, once all environments are verified and no rerun is expected.
+- Ticket: Unassigned follow-up.
+
 ## 2026-12-13 - Verify trial summary parity in PostgreSQL
 
 - Area: Ajokokeet laaja, dog and whole-breed summaries.

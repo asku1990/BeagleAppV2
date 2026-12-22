@@ -219,6 +219,35 @@ To limit phase 3 to show events before a boundary date, set
 Set it to the first date handled by a newer Excel import. Leave it unset or
 blank to import all show rows.
 
+Local AJOK season-long trial repair:
+
+The repair command targets only `beagle_db_v2` on loopback port 5432
+(PostgreSQL 16+). Verify the migration and runtime URLs both point there.
+The [season-long trial migration](../packages/db/prisma/migrations/20261222120000_ajok_season_trial_events/migration.sql)
+must be applied and the Prisma client regenerated before running the script.
+
+```bash
+pass-cli run --env-file .env.local -- pnpm db:generate
+pass-cli run --env-file .env.local -- pnpm --filter @beagle/server repair:kokokaudenkoe --dry-run 2026-09-01 2026-12-22
+```
+
+Both dates are inclusive. The script selects unconverted events by event date
+or raw `Koepvm` and checks every sibling. It skips legacy-only events and
+stops before writing if it finds ambiguous metadata, invalid identities, mixed
+sources, or a group spanning the date range. Review reported IDs and resolve
+conflicts first. Investigate suspected overwritten results separately using
+audit history or the source system.
+
+The dry run briefly locks both trial tables against other writers, executes the
+repair, forces deferred checks, compares entry IDs, dog links and child IDs,
+then rolls back. The [planning sample](planning/ajok-season-trial-events.md)
+should retain 10 events and create 14 for 24 results.
+
+`--apply` commits the same transaction. Use it only after a separate approval,
+a verified backup, and a clean dry run. Keep the old API and admin writers
+stopped until they support the new keys. Repeat the dry run after applying;
+the same range should have zero pending events.
+
 Phase-5 trial runtime projection:
 
 ```bash
