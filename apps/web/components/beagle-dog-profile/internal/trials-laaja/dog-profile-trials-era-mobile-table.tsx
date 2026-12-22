@@ -1,10 +1,7 @@
 "use client";
 
 import { beagleTheme } from "@/components/ui/beagle-theme";
-import {
-  FALLBACK_VALUE,
-  formatNumber,
-} from "@/lib/public/beagle/trials/display-formatters";
+import { FALLBACK_VALUE, formatNumber } from "@/lib/public/beagle/trials";
 import { cn } from "@/lib/utils";
 import type {
   BeagleDogProfileTrialEraDto,

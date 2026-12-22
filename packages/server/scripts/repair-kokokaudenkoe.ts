@@ -1,6 +1,6 @@
 // Operator command. Never print raw payloads, registration numbers or URLs.
 import { prisma } from "@beagle/db";
-import { repairSeasonTrials } from "@server/trials/integrations/koiratietokanta/repair-season-trials";
+import { repairSeasonTrials } from "@server/trials/integrations/koiratietokanta";
 import {
   parseKokokaudenkoeCommand,
   UsageError,

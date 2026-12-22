@@ -26,6 +26,15 @@ Use this format for new entries:
 
 ## Entries
 
+## 2026-12-23 - Split public trial clipboard helpers
+
+- Area: `apps/web/lib/public/beagle/trials/clipboard.ts`.
+- Issue: The module mixes formatting, clipboard writes and notifications. Single and bulk exports duplicate trial detail headers and rows.
+- Impact: Column and formatting changes can leave the two exports inconsistent.
+- Suggested fix: Separate formatters by view, share the detail row and header logic, and preserve public exports and clipboard output. Verify with the existing clipboard tests.
+- Trigger to revisit: Before adding another trial export or changing its columns.
+- Ticket: Unassigned follow-up.
+
 ## 2026-12-23 - Prevent deadlocks during concurrent trial edits and deletions
 
 - Area: `packages/db`, admin trial writes and `check_kokokaudenkoe_entries`.
