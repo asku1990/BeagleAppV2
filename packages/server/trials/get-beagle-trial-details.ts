@@ -75,6 +75,7 @@ export async function getBeagleTrialDetailsService(
         weather: item.weather,
         award: formatTrialAward(item.award, item.classCode, item.huomautus),
         classCode: item.classCode,
+        koetyyppi: item.koetyyppi,
         rank: item.rank,
         points: item.points,
         judge: item.judge,

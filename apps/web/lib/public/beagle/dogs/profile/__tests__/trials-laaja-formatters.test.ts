@@ -35,7 +35,11 @@ describe("trials-laaja-formatters", () => {
     ).toBe("1 / 12");
   });
 
-  it("formats kokokauden koe placements with KK suffix", () => {
+  it.each([
+    ["1", 1],
+    ["0", 0],
+    [null, null],
+  ] as const)("shows KK for %s / %s", (rank, koiriaLuokassa) => {
     expect(
       formatPlacement({
         id: "trial-2",
@@ -47,8 +51,8 @@ describe("trials-laaja-formatters", () => {
         date: "2025-06-01",
         weather: null,
         koetyyppi: "KOKOKAUDENKOE",
-        koiriaLuokassa: 12,
-        rank: "1",
+        koiriaLuokassa,
+        rank,
         points: null,
         award: null,
         judge: null,
@@ -60,7 +64,7 @@ describe("trials-laaja-formatters", () => {
         tja: null,
         pin: null,
       }),
-    ).toBe("1 / 12 KK");
+    ).toBe("KK");
   });
 
   it("formats pitkä koe placements with PK suffix", () => {

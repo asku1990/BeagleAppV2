@@ -1,4 +1,4 @@
-// Formats public trial values consistently for wide views and clipboard output.
+// Formats public trial values for result views and clipboard output.
 import { parseLocalIsoDate } from "@/lib/public/beagle/dogs/profile";
 import type { BeagleDogProfileTrialRowDto } from "@beagle/contracts";
 
@@ -19,13 +19,18 @@ export function formatNumber(value: number | null): string {
   return value.toFixed(2);
 }
 
+export function formatTrialRank(
+  row: Pick<BeagleDogProfileTrialRowDto, "koetyyppi" | "rank">,
+): string {
+  if (row.koetyyppi === "KOKOKAUDENKOE") return "KK";
+  return row.rank?.trim() || FALLBACK_VALUE;
+}
+
 export function formatPlacement(row: BeagleDogProfileTrialRowDto): string {
+  if (row.koetyyppi === "KOKOKAUDENKOE") return formatTrialRank(row);
+
   const rank = row.rank?.trim();
   const classCount = row.koiriaLuokassa;
-
-  if (row.koetyyppi === "KOKOKAUDENKOE") {
-    return rank && classCount != null ? `${rank} / ${classCount} KK` : "KK";
-  }
 
   if (row.koetyyppi === "PITKAKOE") {
     return rank && classCount != null ? `${rank} / ${classCount} PK` : "PK";

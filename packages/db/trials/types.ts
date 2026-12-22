@@ -73,6 +73,7 @@ export type BeagleTrialDetailsRowDb = {
   award: string | null;
   huomautus: "LUOPUI" | "SULJETTU" | "KESKEYTETTY" | null;
   classCode: string | null;
+  koetyyppi: "NORMAL" | "KOKOKAUDENKOE" | "PITKAKOE";
   rank: string | null;
   points: number | null;
   judge: string | null;

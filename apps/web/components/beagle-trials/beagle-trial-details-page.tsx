@@ -19,6 +19,7 @@ import {
   copyTrialDetailRowToClipboard,
   copyTrialDetailRowsToClipboard,
   formatIsoDateForDisplay,
+  formatTrialRank,
   getTrialPdfPageHref,
 } from "@/lib/public/beagle/trials";
 import { getDogProfileHref } from "@/lib/public/beagle/dogs/profile";
@@ -308,7 +309,7 @@ export function BeagleTrialDetailsPage({
                         <td className="px-2 py-2">
                           {formatAward(row.award, row.classCode)}
                         </td>
-                        <td className="px-2 py-2">{row.rank ?? "-"}</td>
+                        <td className="px-2 py-2">{formatTrialRank(row)}</td>
                         <td className="px-2 py-2">
                           {formatPoints(row.points)}
                         </td>
@@ -373,7 +374,7 @@ export function BeagleTrialDetailsPage({
                         <span className={beagleTheme.mutedText}>
                           {t("trials.details.col.rank")}:
                         </span>{" "}
-                        <span>{row.rank ?? "-"}</span>
+                        <span>{formatTrialRank(row)}</span>
                       </p>
                       <p>
                         <span className={beagleTheme.mutedText}>

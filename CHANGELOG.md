@@ -18,6 +18,8 @@ This project uses a user-facing changelog format.
 
 ### Fixed
 
+- Koko kauden kokeen sijoituksena näkyy nyt KK koetuloksissa, koiran tiedoissa ja leikepöydälle kopioiduissa tuloksissa.
+
 ### Removed
 
 ## [1.2.9] - 2026-12-13
