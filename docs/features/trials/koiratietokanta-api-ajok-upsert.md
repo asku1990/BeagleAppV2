@@ -194,8 +194,8 @@ currently mapped codes `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `30`,
 - Missing or invalid required fields return `400 VALIDATION_ERROR`.
 - For `KOKOKAUDENKOE`, `SKLid` must be an integer in the range `1–2147483647`.
 - Optional malformed numeric fields are ignored and surfaced as warnings.
-- If the local dog registration is missing, the row is still saved without
-  `dogId` and a `DOG_NOT_FOUND` warning is returned.
+- If the local dog registration is missing, an update preserves any existing
+  dog link. `DOG_NOT_FOUND` is returned only if the saved row has no `dogId`.
 
 ## Response
 

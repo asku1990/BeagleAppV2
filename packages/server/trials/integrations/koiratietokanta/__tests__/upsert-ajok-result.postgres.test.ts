@@ -284,9 +284,17 @@ describe.skipIf(!testUrl)("Koiratietokanta AJOK upsert in PostgreSQL", () => {
         },
         include: { entries: true },
       });
-      expect(savedIds(await submit(request), 200)).toEqual({
+      const result = await submit(request);
+      expect(savedIds(result, 200)).toEqual({
         trialEventId: manual.id,
         trialEntryId: manual.entries[0]?.id,
+      });
+      expect(result.body).toMatchObject({
+        data: {
+          warnings: expect.not.arrayContaining([
+            expect.objectContaining({ code: "DOG_NOT_FOUND" }),
+          ]),
+        },
       });
       expect(await readPerformances(request.REKISTERINUMERO)).toMatchObject([
         {

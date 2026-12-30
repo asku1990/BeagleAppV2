@@ -204,7 +204,7 @@ export async function upsertKoiratietokantaAjokResultDb(
         ...entryWrite,
       },
       update: entryWrite,
-      select: { id: true },
+      select: { id: true, dogId: true },
     });
 
     await tx.trialEra.deleteMany({
@@ -251,7 +251,7 @@ export async function upsertKoiratietokantaAjokResultDb(
       trialEntryId: trialEntry.id,
       created: !existingEntry,
       updated: Boolean(existingEntry),
-      dogFound: Boolean(dogId),
+      dogFound: trialEntry.dogId !== null,
     };
   });
 }

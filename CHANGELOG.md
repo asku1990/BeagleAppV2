@@ -19,6 +19,7 @@ This project uses a user-facing changelog format.
 ### Fixed
 
 - Koiratietokannasta lähetetyt koko kauden koesuoritukset tallentuvat erillisiksi tapahtumiksi omilla koepäivillään, koepaikoillaan ja ylituomareillaan.
+- AJOK-tuloksen päivitys ei enää varoita puuttuvasta koiralinkistä, jos tulos on jo yhdistetty koiraan.
 
 ### Removed
 
