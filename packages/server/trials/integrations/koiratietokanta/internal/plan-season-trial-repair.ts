@@ -1,17 +1,20 @@
 // Reconstruct event metadata from each API payload without replaying result writes.
-import type {
-  ActiveTrialRuleWindowDb,
-  KoiratietokantaAjokEventDbInput,
+import {
+  buildTrialEntryIdentity,
+  type ActiveTrialRuleWindowDb,
+  type KoiratietokantaAjokEventDbInput,
 } from "@beagle/db";
 import {
-  buildSeasonTrialIdentity,
   formatTrialDateOnly,
   resolveTrialRuleWindowId,
 } from "@server/trials/core";
 import { mapKoiratietokantaAjokPayload } from "./map-ajok-payload";
 import { isRecord } from "./parse-ajok-payload";
 
-type SourceEvent = Omit<KoiratietokantaAjokEventDbInput, "sklKoeId"> & {
+type SourceEvent = Omit<
+  KoiratietokantaAjokEventDbInput,
+  "sklKoeId" | "kokoKaudenKoeSklId" | "kokoKaudenKoeAvain"
+> & {
   id: string;
   sklKoeId: number | null;
   legacyEventKey: string | null;
@@ -50,16 +53,27 @@ function planEntry(
   const mapped = mapKoiratietokantaAjokPayload(raw);
   if (!mapped.ok) return "invalid_payload";
   if (mapped.entry.koetyyppi !== "KOKOKAUDENKOE") return "trial_type_mismatch";
-  const { sklKoeId, koepaiva, ...metadata } = mapped.event;
+  const {
+    sklKoeId,
+    kokoKaudenKoeSklId,
+    kokoKaudenKoeAvain,
+    koepaiva,
+    ...metadata
+  } = mapped.event;
   if (
-    sklKoeId !== event.sklKoeId ||
-    sklKoeId < 1 ||
+    sklKoeId !== null ||
+    kokoKaudenKoeSklId !== event.sklKoeId ||
     event.legacyEventKey !== null
   )
     return "event_identity_mismatch";
   if (mapped.entry.rekisterinumeroSnapshot !== entry.rekisterinumeroSnapshot)
     return "registration_mismatch";
-  if (mapped.entry.yksilointiAvain !== entry.yksilointiAvain)
+  if (
+    buildTrialEntryIdentity(
+      kokoKaudenKoeSklId,
+      entry.rekisterinumeroSnapshot,
+    ) !== entry.yksilointiAvain
+  )
     return "entry_key_mismatch";
   const day = formatTrialDateOnly(koepaiva);
   if (day < range.from || day > range.to) return "event_spans_date_range";
@@ -80,11 +94,8 @@ function planEntry(
       koepaiva,
       trialRuleWindowId,
       sklKoeId: null,
-      kokoKaudenKoeSklId: sklKoeId,
-      kokoKaudenKoeAvain: buildSeasonTrialIdentity(
-        entry.rekisterinumeroSnapshot,
-        koepaiva,
-      ),
+      kokoKaudenKoeSklId,
+      kokoKaudenKoeAvain,
     },
   };
 }

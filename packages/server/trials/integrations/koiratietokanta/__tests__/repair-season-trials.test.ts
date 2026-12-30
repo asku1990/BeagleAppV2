@@ -134,6 +134,10 @@ describe("season-long trial repair plan", () => {
     ["invalid_payload", { raakadataJson: "{}" }],
     ["registration_mismatch", { rekisterinumeroSnapshot: "OTHER" }],
     ["entry_key_mismatch", { yksilointiAvain: "OTHER" }],
+    [
+      "entry_key_mismatch",
+      { yksilointiAvain: "KOKOKAUDENKOE:2026-10-30|REG:FI1/22" },
+    ],
     ["event_identity_mismatch", entry("FI1/22", "2026-10-30", "Kajaani", 456)],
     ["event_spans_date_range", entry("FI1/22", "2026-08-31", "Kajaani")],
   ] as const)("returns no writes on %s", (reason, patch) => {

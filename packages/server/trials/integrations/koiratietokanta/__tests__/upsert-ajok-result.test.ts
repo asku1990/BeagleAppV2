@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SeasonTrialSklIdConflictError } from "@beagle/db";
 import { upsertKoiratietokantaAjokResultService } from "../upsert-ajok-result";
 
 const { upsertDbMock, listActiveRuleWindowsMock } = vi.hoisted(() => ({
@@ -7,6 +8,7 @@ const { upsertDbMock, listActiveRuleWindowsMock } = vi.hoisted(() => ({
 }));
 
 vi.mock("@beagle/db", () => ({
+  SeasonTrialSklIdConflictError: class extends Error {},
   buildTrialEntryIdentity: (sklKoeId: number, registrationNo: string) =>
     `SKL:${sklKoeId}|REG:${registrationNo}`,
   DogSex: {
@@ -29,6 +31,14 @@ vi.mock("@beagle/db", () => ({
 }));
 
 describe("upsertKoiratietokantaAjokResultService", () => {
+  const seasonPayload = {
+    SKLid: "431477",
+    REKISTERINUMERO: "FI33413/18",
+    Koepvm: "2025-09-07",
+    KOEPAIKKA: "Ristijärvi",
+    koekaudenkoe: "1",
+  };
+
   beforeEach(() => {
     upsertDbMock.mockReset();
     listActiveRuleWindowsMock.mockReset();
@@ -302,5 +312,41 @@ describe("upsertKoiratietokantaAjokResultService", () => {
         ]),
       );
     }
+  });
+
+  it("rejects a season-long SKLid outside PostgreSQL's integer range before writing", async () => {
+    const result = await upsertKoiratietokantaAjokResultService({
+      ...seasonPayload,
+      SKLid: 2147483648,
+    });
+
+    expect(result).toMatchObject({
+      status: 400,
+      body: {
+        ok: false,
+        code: "VALIDATION_ERROR",
+        details: [{ field: "SKLid" }],
+      },
+    });
+    expect(listActiveRuleWindowsMock).not.toHaveBeenCalled();
+    expect(upsertDbMock).not.toHaveBeenCalled();
+  });
+
+  it("returns 409 only for a conflicting season-long SKLid", async () => {
+    upsertDbMock.mockRejectedValueOnce(new SeasonTrialSklIdConflictError());
+    upsertDbMock.mockRejectedValueOnce(new Error("write failed"));
+
+    await expect(
+      upsertKoiratietokantaAjokResultService(seasonPayload),
+    ).resolves.toMatchObject({
+      status: 409,
+      body: { ok: false, code: "SEASON_TRIAL_SKL_ID_CONFLICT" },
+    });
+    await expect(
+      upsertKoiratietokantaAjokResultService(seasonPayload),
+    ).resolves.toMatchObject({
+      status: 500,
+      body: { ok: false, code: "UNEXPECTED_ERROR" },
+    });
   });
 });
