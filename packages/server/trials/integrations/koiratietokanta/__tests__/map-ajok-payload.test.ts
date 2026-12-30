@@ -31,28 +31,23 @@ describe("mapKoiratietokantaAjokPayload", () => {
     },
   );
 
-  it("keeps the existing identity for PITKAKOE", () => {
-    const pitkakoeResult = mapKoiratietokantaAjokPayload({
-      SKLid: 123,
-      REKISTERINUMERO: "FI12345/21",
-      Koepvm: "2026-03-01",
-      KOEPAIKKA: "Helsinki",
-      pitkakoe: "1",
-    });
+  it.each([true, 1, "1", "true"])(
+    "rejects historical pitkakoe=%s",
+    (pitkakoe) => {
+      const pitkakoeResult = mapKoiratietokantaAjokPayload({
+        SKLid: 123,
+        REKISTERINUMERO: "FI12345/21",
+        Koepvm: "2026-03-01",
+        KOEPAIKKA: "Helsinki",
+        pitkakoe,
+      });
 
-    expect(pitkakoeResult.ok).toBe(true);
-    if (!pitkakoeResult.ok) {
-      throw new Error("Expected payload mapping to succeed.");
-    }
-
-    expect(pitkakoeResult.entry.koetyyppi).toBe("PITKAKOE");
-    expect(pitkakoeResult.event).toMatchObject({
-      sklKoeId: 123,
-      kokoKaudenKoeSklId: null,
-      kokoKaudenKoeAvain: null,
-    });
-    expect(pitkakoeResult.entry.yksilointiAvain).toBe("SKL:123|REG:FI12345/21");
-  });
+      expect(pitkakoeResult).toMatchObject({
+        ok: false,
+        issues: [{ field: "pitkakoe", code: "INVALID" }],
+      });
+    },
+  );
 
   it.each([undefined, null, 0, -1, "1.5", 2147483648])(
     "rejects season-long SKLid %s",
@@ -88,7 +83,7 @@ describe("mapKoiratietokantaAjokPayload", () => {
     expect(result.event).not.toHaveProperty("koemuoto");
   });
 
-  it("rejects conflicting koetyyppi flags", () => {
+  it("rejects pitkakoe even for season-long trials", () => {
     const result = mapKoiratietokantaAjokPayload({
       SKLid: 123,
       REKISTERINUMERO: "FI12345/21",
@@ -105,7 +100,7 @@ describe("mapKoiratietokantaAjokPayload", () => {
 
     expect(result.issues).toEqual([
       expect.objectContaining({
-        field: "koekaudenkoe",
+        field: "pitkakoe",
         code: "INVALID",
       }),
     ]);

@@ -91,9 +91,14 @@ describe("updateAdminTrialEntryWriteDb", () => {
         lisatiedotByEra: [],
       }),
     ).resolves.toEqual({ status: "not_found" });
+    expect(trialEntryUpdateManyMock.mock.calls[0]?.[0].where.koetyyppi).toEqual(
+      {
+        not: "PITKAKOE",
+      },
+    );
   });
 
-  it("updates entry, syncs eras and lisatiedot", async () => {
+  it("updates a historical entry without changing its type and syncs eras and lisatiedot", async () => {
     trialEntryUpdateManyMock.mockResolvedValue({ count: 1 });
     trialEraUpsertMock
       .mockResolvedValueOnce({ id: "era-1", era: 1 })
@@ -106,7 +111,7 @@ describe("updateAdminTrialEntryWriteDb", () => {
         entry: {
           koemaasto: "Metsa",
           koemuoto: "AJOK",
-          koetyyppi: "NORMAL",
+          koetyyppi: "PITKAKOE",
           ke: null,
           lk: null,
           award: null,
@@ -180,6 +185,10 @@ describe("updateAdminTrialEntryWriteDb", () => {
       trialEntryId: "entry-1",
     });
 
+    expect(trialEntryUpdateManyMock.mock.calls[0]?.[0]).toMatchObject({
+      where: { koetyyppi: "PITKAKOE" },
+      data: { koetyyppi: "PITKAKOE" },
+    });
     expect(prismaTransactionMock).toHaveBeenCalledWith(
       expect.any(Function),
       ADMIN_WRITE_TX_CONFIG,

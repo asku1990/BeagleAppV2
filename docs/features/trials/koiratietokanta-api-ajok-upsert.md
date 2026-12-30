@@ -41,7 +41,7 @@ result upsert contract.
 
 ## Event and result identity
 
-- Ordinary trials and `PITKAKOE` group events by `SKLid` and identify each
+- Ordinary trials group events by `SKLid` and identify each
   result by `SKLid` and the normalized registration number.
 - When `koekaudenkoe` is true, AJOK and BEAJ share the same identity rule:
   the normalized registration number and the calendar date at the start of
@@ -59,7 +59,7 @@ result upsert contract.
 
 ### `TrialEvent`
 
-- `SKLid` -> `TrialEvent.sklKoeId` for ordinary trials and `PITKAKOE`.
+- `SKLid` -> `TrialEvent.sklKoeId` for ordinary trials.
   For `KOKOKAUDENKOE`, `sklKoeId` stays null and the shared grant ID is stored
   in `kokoKaudenKoeSklId`. The event's `kokoKaudenKoeAvain` and the result's
   `yksilointiAvain` both store the performance key.
@@ -106,7 +106,9 @@ inside one event are allowed.
 - `SIJOITUS_LUOKASSA` -> `sijoitus`
 - `KOIRIA_LUOKASSA` -> `koiriaLuokassa`
 - `koekaudenkoe` -> `koetyyppi=KOKOKAUDENKOE`
-- `pitkakoe` -> `koetyyppi=PITKAKOE`
+- `pitkakoe` is a historical flag. Omit it or send `false`, `0`, `"false"` or `"0"`.
+  A true flag returns `400 VALIDATION_ERROR` before any write. Only legacy
+  imports create `PITKAKOE`.
 - otherwise -> `koetyyppi=NORMAL`
 - `KELI` -> compatibility input `keli`, persisted to `TrialEntry.ke`
 - `luopui=true` -> `TrialEntry.huomautus = LUOPUI`
@@ -127,8 +129,6 @@ inside one event are allowed.
 - `TrialEntry.koetyyppi` stores the result-row mode:
   - `NORMAL`
   - `KOKOKAUDENKOE`
-  - `PITKAKOE`
-- The API rejects payloads where both `koekaudenkoe` and `pitkakoe` are true.
 - The API rejects payloads where more than one of `luopui`, `suljettu`, and
   `keskeytti` is true because `TrialEntry.huomautus` stores one canonical
   marker.
