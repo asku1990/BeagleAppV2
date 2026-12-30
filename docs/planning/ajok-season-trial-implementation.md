@@ -1,25 +1,34 @@
 # Koiratietokanta AJOK: remaining season-long trial changes
 
-**Status:** 2026-12-23. The [event model and repair plan](./ajok-season-trial-events.md)
-defines the identity rules. The local repair split 10 events into 24 and a
-repeat dry run found no pending events. Develop and production remain unverified.
+**Status:** 2026-12-30. The API change is implemented and verified on a separate
+local PostgreSQL 16 database. The [event model and repair plan](./ajok-season-trial-events.md)
+defines the identity rules. The earlier local repair split 10 events into 24
+and a repeat dry run found no pending events. Repair status on Develop and
+production remains unverified.
 
-## 1. Update the [AJOK upsert](../features/trials/koiratietokanta-api-ajok-upsert.md)
+## 1. [AJOK upsert](../features/trials/koiratietokanta-api-ajok-upsert.md) (implemented)
 
-- Keep the sender's payload unchanged. For `koekaudenkoe=1`, validate a positive
-  `SKLid` and use `buildSeasonTrialIdentity` with the normalized registration
-  and `Koepvm`. AJOK and BEAJ share this identity.
-- Keep payload parsing separate from key selection. The repair planner currently
-  compares the mapper's `yksilointiAvain` with the stored `SKL:…|REG:…` key.
-  Validate that old key explicitly with `buildTrialEntryIdentity` so the repair
-  still works after the API starts producing `KOKOKAUDENKOE` keys.
-- In one transaction, find or create the event by `kokoKaudenKoeAvain`, check
-  the grant ID, and write its single entry, eras, and details. Resolve the rule
-  window and event metadata from that performance. Concurrent retries must
-  return the same IDs, with one creation (`201`) and subsequent updates (`200`).
-- Preserve the existing manual-to-API replacement rules and dog linking.
-  For the same key with a different grant ID, propose `409 Conflict` with no
-  writes. A different date creates a new performance; handle corrections separately.
+- Payload shape stays unchanged. The mapper computes the performance key and
+  the repair planner reuses it as the destination key. The repair planner
+  checks the stored `SKL:…|REG:…` key separately with `buildTrialEntryIdentity`.
+- The Prisma upsert uses PostgreSQL `ON CONFLICT` on `kokoKaudenKoeAvain`;
+  it serializes submissions before the result lookup inside the transaction.
+  The check for a different grant ID aborts the transaction before result writes.
+- The PostgreSQL test gates both concurrent inserts and verifies both outcomes,
+  including stored era and lisätieto data. It also checks manual replacement,
+  ordinary grouping, and rollback on creation and update.
+
+To run the integration test, use a dedicated loopback PostgreSQL database
+named `beagle_ajok_test`, with the existing migrations applied. In a separate
+test env file set `DATABASE_URL` and `AJOK_TEST_DATABASE_URL` to that same
+`127.0.0.1` URL with no query parameters. The test creates a temporary test
+trigger and fixtures in that database, and is skipped without `AJOK_TEST_DATABASE_URL`.
+Run one suite at a time against that database.
+
+```bash
+pass-cli run --env-file "$AJOK_TEST_ENV_FILE" -- pnpm db:migrate:deploy
+pass-cli run --env-file "$AJOK_TEST_ENV_FILE" -- pnpm --filter @beagle/server test:unit trials/integrations/koiratietokanta
+```
 
 ## 2. Adapt [admin trial management](../features/admin-trial-management.md)
 
@@ -58,8 +67,17 @@ event needs its dog at the first commit.
 
 ## 4. Coordinate the data repair and rollout
 
-Wait for any refresh to finish. Pause API and admin writes until both writers
-support the new keys. Verify PostgreSQL 16+, the [migration](../../packages/db/prisma/migrations/20261222120000_ajok_season_trial_events/migration.sql)
+Merging the API PR and enabling writes are separate decisions. Wait for any
+refresh to finish. Before deploying the API change to an environment receiving
+writes, have the sender pause its AJOK submissions and block the upsert POST at
+the environment's ingress. Hold admin trial edits by restricting the trial
+write actions to the rollout operator or keeping the write-capable deployment
+offline during maintenance if the host cannot enforce that restriction.
+Verify both blocks before any repair. If they cannot be enforced, defer the
+deployment. Resume writes only after the target's old rows (including manual
+ones) are resolved and the new admin path cannot create old-key rows.
+
+Verify PostgreSQL 16+, the [migration](../../packages/db/prisma/migrations/20261222120000_ajok_season_trial_events/migration.sql)
 and a regenerated Prisma Client. Runtime and migrations must use the same
 explicit `DATABASE_URL`. If the URL omits the port, leave `PGPORT` unset
 or set it to `5432`.

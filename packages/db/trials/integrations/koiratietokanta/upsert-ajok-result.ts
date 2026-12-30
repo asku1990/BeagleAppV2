@@ -4,19 +4,10 @@ import {
   TrialSourceTag,
 } from "@prisma/client";
 import { prisma } from "@db/core/prisma";
-
-export type KoiratietokantaAjokEventDbInput = {
-  sklKoeId: number;
-  koepaiva: Date;
-  koekunta: string;
-  jarjestaja: string | null;
-  kennelpiiri: string | null;
-  kennelpiirinro: string | null;
-  trialRuleWindowId: string | null;
-  ylituomariNimi: string | null;
-  ylituomariNumero: string | null;
-  ytKertomus: string | null;
-};
+import {
+  upsertAjokEvent,
+  type KoiratietokantaAjokEventDbInput,
+} from "./internal/upsert-ajok-event";
 
 export type KoiratietokantaAjokEntryDbInput = {
   rekisterinumeroSnapshot: string;
@@ -142,34 +133,7 @@ export async function upsertKoiratietokantaAjokResultDb(
   input: KoiratietokantaAjokUpsertDbInput,
 ): Promise<KoiratietokantaAjokUpsertDbResult> {
   return prisma.$transaction(async (tx) => {
-    const trialEvent = await tx.trialEvent.upsert({
-      where: { sklKoeId: input.event.sklKoeId },
-      create: {
-        sklKoeId: input.event.sklKoeId,
-        legacyEventKey: null,
-        koepaiva: input.event.koepaiva,
-        koekunta: input.event.koekunta,
-        jarjestaja: input.event.jarjestaja,
-        kennelpiiri: input.event.kennelpiiri,
-        kennelpiirinro: input.event.kennelpiirinro,
-        trialRuleWindowId: input.event.trialRuleWindowId,
-        ylituomariNimi: input.event.ylituomariNimi,
-        ylituomariNumero: input.event.ylituomariNumero,
-        ytKertomus: input.event.ytKertomus,
-      },
-      update: {
-        koepaiva: input.event.koepaiva,
-        koekunta: input.event.koekunta,
-        jarjestaja: input.event.jarjestaja,
-        kennelpiiri: input.event.kennelpiiri,
-        kennelpiirinro: input.event.kennelpiirinro,
-        trialRuleWindowId: input.event.trialRuleWindowId,
-        ytKertomus: input.event.ytKertomus,
-        ylituomariNimi: input.event.ylituomariNimi,
-        ylituomariNumero: input.event.ylituomariNumero,
-      },
-      select: { id: true },
-    });
+    const trialEvent = await upsertAjokEvent(tx, input.event);
 
     const dogRegistration = await tx.dogRegistration.findUnique({
       where: { registrationNo: input.entry.rekisterinumeroSnapshot },

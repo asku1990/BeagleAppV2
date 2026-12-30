@@ -39,11 +39,30 @@ result upsert contract.
   tie/obstacle values are stored as lisätiedot instead, so the API upsert does
   not derive a new `tja` summary value.
 
+## Event and result identity
+
+- Ordinary trials and `PITKAKOE` group events by `SKLid` and identify each
+  result by `SKLid` and the normalized registration number.
+- When `koekaudenkoe` is true, AJOK and BEAJ share the same identity rule:
+  the normalized registration number and the calendar date at the start of
+  `Koepvm`. `Koepvm2` and any time or UTC offset do not affect the key.
+  Each performance has one event and one result.
+- Resending the same performance with the same `SKLid` keeps both IDs,
+  including when replacing a manual result already stored under the new key.
+  The submission replaces mapped metadata, including `YTkertomus`, and
+  all eras and lisätiedot. Old-key manual results must be handled separately.
+- A different dog or date creates a separate performance, even if the `SKLid`
+  is shared. Changing the date or switching `koekaudenkoe` on or off does not
+  correct an existing result; use a separate correction process.
+
 ## Main field mapping
 
 ### `TrialEvent`
 
-- `SKLid` -> `TrialEvent.sklKoeId`
+- `SKLid` -> `TrialEvent.sklKoeId` for ordinary trials and `PITKAKOE`.
+  For `KOKOKAUDENKOE`, `sklKoeId` stays null and the shared grant ID is stored
+  in `kokoKaudenKoeSklId`. The event's `kokoKaudenKoeAvain` and the result's
+  `yksilointiAvain` both store the performance key.
 - `Koepvm` -> `TrialEvent.koepaiva`
 - `KOEPAIKKA` -> `TrialEvent.koekunta`
 - `JARJESTAJA` -> `TrialEvent.jarjestaja`
@@ -173,14 +192,21 @@ currently mapped codes `20`, `21`, `22`, `23`, `24`, `25`, `26`, `27`, `30`,
 ## Validation and warnings
 
 - Missing or invalid required fields return `400 VALIDATION_ERROR`.
+- For `KOKOKAUDENKOE`, `SKLid` must be an integer in the range `1–2147483647`.
 - Optional malformed numeric fields are ignored and surfaced as warnings.
 - If the local dog registration is missing, the row is still saved without
   `dogId` and a `DOG_NOT_FOUND` warning is returned.
 
 ## Response
 
-- `201` when a new row is created
-- `200` when an existing row is updated
+- `201` when a new result is created
+- `200` when an existing result is updated
+- `409 SEASON_TRIAL_SKL_ID_CONFLICT` when the performance key exists with a
+  different `SKLid`. The rejected submission leaves the event and result unchanged.
+- `500 UNEXPECTED_ERROR` on an unexpected write failure. The transaction rolls
+  back the event, result, eras and lisätiedot together.
+- For concurrent first submissions of the same performance, one creates it.
+  The other updates the same IDs (`200`) if the `SKLid` matches, or gets `409`.
 - Response body includes:
   - `trialEventId`
   - `trialEntryId`

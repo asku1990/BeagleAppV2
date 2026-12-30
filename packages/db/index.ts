@@ -172,6 +172,7 @@ export {
   buildTrialEntryIdentity,
   runSeasonTrialRepairDb,
   upsertKoiratietokantaAjokResultDb,
+  SeasonTrialSklIdConflictError,
   type BeagleTrialDetailsRequestDb,
   type BeagleTrialDetailsResponseDb,
   type BeagleTrialDetailsRowDb,

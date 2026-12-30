@@ -2,17 +2,13 @@
 import type { Prisma } from "@prisma/client";
 import { runInAuditContextDb } from "@db/core/audit-context";
 import { listActiveTrialRuleWindowsDb } from "@db/trials/list-active-trial-rule-windows";
-import type { KoiratietokantaAjokEventDbInput } from "./upsert-ajok-result";
+import type { KoiratietokantaAjokEventDbInput } from "./internal/upsert-ajok-event";
 
 type RepairChange = {
   entryId: string;
   oldEventId: string;
   keepEvent: boolean;
-  data: Omit<KoiratietokantaAjokEventDbInput, "sklKoeId"> & {
-    sklKoeId: null;
-    kokoKaudenKoeSklId: number;
-    kokoKaudenKoeAvain: string;
-  };
+  data: Extract<KoiratietokantaAjokEventDbInput, { sklKoeId: null }>;
 };
 
 // Select complete source events so the date range cannot hide a sibling.

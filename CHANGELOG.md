@@ -18,6 +18,8 @@ This project uses a user-facing changelog format.
 
 ### Fixed
 
+- Koiratietokannasta lähetetyt koko kauden koesuoritukset tallentuvat erillisiksi tapahtumiksi omilla koepäivillään, koepaikoillaan ja ylituomareillaan.
+
 ### Removed
 
 ## [1.2.10] - 2026-12-23

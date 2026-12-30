@@ -2,22 +2,36 @@ import { describe, expect, it } from "vitest";
 import { mapKoiratietokantaAjokPayload } from "../internal/map-ajok-payload";
 
 describe("mapKoiratietokantaAjokPayload", () => {
-  it("maps koekaudenkoe and pitkakoe into koetyyppi", () => {
-    const kokokausiResult = mapKoiratietokantaAjokPayload({
-      SKLid: 123,
-      REKISTERINUMERO: "FI12345/21",
-      Koepvm: "2026-03-01",
-      KOEPAIKKA: "Helsinki",
-      koekaudenkoe: "1",
-    });
+  it.each(["AJOK", "BEAJ"])(
+    "keys a season-long %s result by dog and calendar date",
+    (koemuoto) => {
+      const result = mapKoiratietokantaAjokPayload({
+        SKLid: 123,
+        REKISTERINUMERO: " fi12345/21 ",
+        Koepvm: "2026-03-01T00:00:00+02:00",
+        Koepvm2: "2026-03-02",
+        KOEPAIKKA: "Helsinki",
+        koekaudenkoe: "1",
+        SKLkoemuoto: koemuoto,
+      });
 
-    expect(kokokausiResult.ok).toBe(true);
-    if (!kokokausiResult.ok) {
-      throw new Error("Expected payload mapping to succeed.");
-    }
+      if (!result.ok) throw new Error("Expected payload mapping to succeed.");
 
-    expect(kokokausiResult.entry.koetyyppi).toBe("KOKOKAUDENKOE");
+      expect(result.entry.koetyyppi).toBe("KOKOKAUDENKOE");
+      expect(result.entry.koemuoto).toBe(koemuoto);
+      expect(result.event).toMatchObject({
+        sklKoeId: null,
+        kokoKaudenKoeSklId: 123,
+        kokoKaudenKoeAvain: "KOKOKAUDENKOE:2026-03-01|REG:FI12345/21",
+        koepaiva: new Date("2026-03-01"),
+      });
+      expect(result.entry.yksilointiAvain).toBe(
+        result.event.kokoKaudenKoeAvain,
+      );
+    },
+  );
 
+  it("keeps the existing identity for PITKAKOE", () => {
     const pitkakoeResult = mapKoiratietokantaAjokPayload({
       SKLid: 123,
       REKISTERINUMERO: "FI12345/21",
@@ -32,7 +46,27 @@ describe("mapKoiratietokantaAjokPayload", () => {
     }
 
     expect(pitkakoeResult.entry.koetyyppi).toBe("PITKAKOE");
+    expect(pitkakoeResult.event).toMatchObject({
+      sklKoeId: 123,
+      kokoKaudenKoeSklId: null,
+      kokoKaudenKoeAvain: null,
+    });
+    expect(pitkakoeResult.entry.yksilointiAvain).toBe("SKL:123|REG:FI12345/21");
   });
+
+  it.each([undefined, null, 0, -1, "1.5", 2147483648])(
+    "rejects season-long SKLid %s",
+    (SKLid) => {
+      const result = mapKoiratietokantaAjokPayload({
+        SKLid,
+        REKISTERINUMERO: "FI12345/21",
+        Koepvm: "2026-03-01",
+        KOEPAIKKA: "Helsinki",
+        koekaudenkoe: "1",
+      });
+      expect(result).toMatchObject({ ok: false, issues: [{ field: "SKLid" }] });
+    },
+  );
 
   it("defaults koetyyppi to NORMAL and maps only SKLkoemuoto to entry koemuoto", () => {
     const result = mapKoiratietokantaAjokPayload({

@@ -90,88 +90,108 @@ describe("koiratietokanta AJOK upsert route", () => {
     );
   });
 
-  it("delegates valid authorized payloads to trials service", async () => {
-    upsertMock.mockResolvedValueOnce({
-      status: 201,
-      body: {
-        ok: true,
-        data: {
-          trialEventId: "event-1",
-          trialEntryId: "entry-1",
-          created: true,
-          updated: false,
-          warnings: [],
+  it.each([201, 200])(
+    "passes through a successful service response (%s)",
+    async (status) => {
+      upsertMock.mockResolvedValueOnce({
+        status,
+        body: {
+          ok: true,
+          data: {
+            trialEventId: "event-1",
+            trialEntryId: "entry-1",
+            created: status === 201,
+            updated: status === 200,
+            warnings: [],
+          },
         },
-      },
-    });
+      });
 
-    const payload = {
-      SKLid: "431477",
-      REKISTERINUMERO: "FI33413/18",
-      Koepvm: "2025-09-07",
-      KOEPAIKKA: "Ristijärvi",
-    };
-    const { POST } = await import("../route");
-    const request = new NextRequest(
-      "http://localhost/api/integraatiot/koiratietokanta/koetulokset/upsert",
-      {
-        method: "POST",
-        headers: { authorization: "Bearer secret-1" },
-        body: JSON.stringify(payload),
-      },
-    );
+      const payload = {
+        SKLid: "431477",
+        REKISTERINUMERO: "FI33413/18",
+        Koepvm: "2025-09-07",
+        KOEPAIKKA: "Ristijärvi",
+      };
+      const { POST } = await import("../route");
+      const request = new NextRequest(
+        "http://localhost/api/integraatiot/koiratietokanta/koetulokset/upsert",
+        {
+          method: "POST",
+          headers: { authorization: "Bearer secret-1" },
+          body: JSON.stringify(payload),
+        },
+      );
 
-    const response = await POST(request);
-    const body = await response.json();
+      const response = await POST(request);
+      const body = await response.json();
 
-    expect(response.status).toBe(201);
-    expect(body.ok).toBe(true);
-    expect(upsertMock).toHaveBeenCalledWith(payload);
-    expect(logInfoMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        event: "completed",
-        status: 201,
-      }),
-      "koiratietokanta AJOK upsert route completed",
-    );
-  });
-
-  it("logs service 500 responses as route errors", async () => {
-    upsertMock.mockResolvedValueOnce({
-      status: 500,
-      body: {
-        ok: false,
-        code: "UNEXPECTED_ERROR",
-        error: "Unexpected AJOK result upsert error.",
-      },
-    });
-
-    const { POST } = await import("../route");
-    const request = new NextRequest(
-      "http://localhost/api/integraatiot/koiratietokanta/koetulokset/upsert",
-      {
-        method: "POST",
-        headers: { authorization: "Bearer secret-1" },
-        body: JSON.stringify({
-          SKLid: "431477",
-          REKISTERINUMERO: "FI33413/18",
-          Koepvm: "2025-09-07",
-          KOEPAIKKA: "Ristijärvi",
+      expect(response.status).toBe(status);
+      expect(body.ok).toBe(true);
+      expect(upsertMock).toHaveBeenCalledWith(payload);
+      expect(logInfoMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event: "completed",
+          status,
         }),
-      },
-    );
+        "koiratietokanta AJOK upsert route completed",
+      );
+    },
+  );
 
-    const response = await POST(request);
-
-    expect(response.status).toBe(500);
-    expect(logErrorMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        event: "rejected",
-        status: 500,
-        code: "UNEXPECTED_ERROR",
-      }),
+  it.each([
+    [
+      409,
+      "SEASON_TRIAL_SKL_ID_CONFLICT",
+      logWarnMock,
+      "koiratietokanta AJOK upsert route rejected request",
+    ],
+    [
+      500,
+      "UNEXPECTED_ERROR",
+      logErrorMock,
       "koiratietokanta AJOK upsert route failed",
-    );
-    expect(logInfoMock).not.toHaveBeenCalled();
-  });
+    ],
+  ] as const)(
+    "passes through service error %s (%s)",
+    async (status, code, logMock, message) => {
+      upsertMock.mockResolvedValueOnce({
+        status,
+        body: {
+          ok: false,
+          code,
+          error: "AJOK result rejected.",
+        },
+      });
+
+      const { POST } = await import("../route");
+      const request = new NextRequest(
+        "http://localhost/api/integraatiot/koiratietokanta/koetulokset/upsert",
+        {
+          method: "POST",
+          headers: { authorization: "Bearer secret-1" },
+          body: JSON.stringify({
+            SKLid: "431477",
+            REKISTERINUMERO: "FI33413/18",
+            Koepvm: "2025-09-07",
+            KOEPAIKKA: "Ristijärvi",
+          }),
+        },
+      );
+
+      const response = await POST(request);
+
+      expect(response.status).toBe(status);
+      expect(await response.json()).toMatchObject({ ok: false, code });
+      expect(logMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          event: "rejected",
+          status,
+          code,
+        }),
+        message,
+      );
+      expect(logInfoMock).not.toHaveBeenCalled();
+    },
+  );
 });

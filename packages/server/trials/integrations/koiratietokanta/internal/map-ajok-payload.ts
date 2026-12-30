@@ -15,6 +15,7 @@ import {
   isValidRegistrationNo,
   normalizeRegistrationNo,
 } from "@server/dogs/core";
+import { buildSeasonTrialIdentity } from "@server/trials/core";
 import { mapKoiratietokantaAjokEraWrites } from "./map-ajok-era-writes";
 import {
   isRecord,
@@ -27,10 +28,15 @@ import {
 } from "./parse-ajok-payload";
 import { mapKoiratietokantaAjokLisatiedot } from "./map-ajok-lisatiedot";
 
+type MappedEvent<T = KoiratietokantaAjokEventDbInput> =
+  T extends KoiratietokantaAjokEventDbInput
+    ? Omit<T, "trialRuleWindowId">
+    : never;
+
 type MapperResult =
   | {
       ok: true;
-      event: Omit<KoiratietokantaAjokEventDbInput, "trialRuleWindowId">;
+      event: MappedEvent;
       entry: KoiratietokantaAjokEntryDbInput;
       eras: KoiratietokantaAjokEraDbInput[];
       lisatiedot: ReturnType<typeof mapKoiratietokantaAjokLisatiedot>;
@@ -76,12 +82,20 @@ export function mapKoiratietokantaAjokPayload(
 
   const issues: KoiratietokantaAjokValidationIssue[] = [];
   const warnings: KoiratietokantaAjokWarning[] = [];
+  const koekaudenkoe = parseBooleanFlag(payload.koekaudenkoe);
   const sklKoeId = parseInteger(payload.SKLid);
   if (sklKoeId === null) {
     issues.push({
       field: "SKLid",
       code: payload.SKLid == null ? "REQUIRED" : "INVALID",
       message: "SKLid is required and must be an integer.",
+    });
+  } else if (koekaudenkoe === true && (sklKoeId < 1 || sklKoeId > 2147483647)) {
+    issues.push({
+      field: "SKLid",
+      code: "INVALID",
+      message:
+        "SKLid must be between 1 and 2147483647 for a season-long trial.",
     });
   }
 
@@ -127,7 +141,6 @@ export function mapKoiratietokantaAjokPayload(
   const ylituomariNimi = normalizeText(payload.yt);
   const ylituomariNumero = normalizeText(payload.ytnro);
   const lisatiedot = mapKoiratietokantaAjokLisatiedot(payload);
-  const koekaudenkoe = parseBooleanFlag(payload.koekaudenkoe);
   const pitkakoe = parseBooleanFlag(payload.pitkakoe);
   const luopui = parseBooleanFlag(payload.luopui);
   const suljettu = parseBooleanFlag(payload.suljettu);
@@ -185,9 +198,14 @@ export function mapKoiratietokantaAjokPayload(
     normalizeText(payload.HUOMAUTUS),
     normalizeText(payload.VIITE),
   ]);
+  const kokoKaudenKoeAvain =
+    koetyyppi === TrialEntryKoetyyppi.KOKOKAUDENKOE
+      ? buildSeasonTrialIdentity(registrationNo, koepaiva)
+      : null;
   const entry: KoiratietokantaAjokEntryDbInput = {
     rekisterinumeroSnapshot: registrationNo,
-    yksilointiAvain: buildTrialEntryIdentity(sklKoeId, registrationNo),
+    yksilointiAvain:
+      kokoKaudenKoeAvain ?? buildTrialEntryIdentity(sklKoeId, registrationNo),
     raakadataJson: JSON.stringify(payload),
     luokka: normalizeText(payload.LUOKKA),
     omistajaSnapshot: normalizeText(payload.Omistaja),
@@ -314,7 +332,9 @@ export function mapKoiratietokantaAjokPayload(
     lisatiedot,
     eras: mapKoiratietokantaAjokEraWrites(entry, lisatiedot),
     event: {
-      sklKoeId,
+      ...(kokoKaudenKoeAvain === null
+        ? { sklKoeId, kokoKaudenKoeAvain: null, kokoKaudenKoeSklId: null }
+        : { sklKoeId: null, kokoKaudenKoeAvain, kokoKaudenKoeSklId: sklKoeId }),
       koepaiva,
       koekunta,
       jarjestaja: normalizeText(payload.JARJESTAJA),
