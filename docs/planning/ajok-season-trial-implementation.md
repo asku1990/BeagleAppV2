@@ -25,6 +25,12 @@ test env file set `DATABASE_URL` and `AJOK_TEST_DATABASE_URL` to that same
 trigger and fixtures in that database, and is skipped without `AJOK_TEST_DATABASE_URL`.
 Run one suite at a time against that database.
 
+The [sample AJOK payloads](../../packages/server/trials/integrations/koiratietokanta/__tests__/fixtures/season-trial-performances.json)
+are synthetic factory input. Each array item is one request: two dogs on the
+same date, then the first dog on another date, all under one grant. On an empty
+dataset expect three events and three results; replaying the first item should
+update the original result. The file does not seed a database automatically.
+
 ```bash
 pass-cli run --env-file "$AJOK_TEST_ENV_FILE" -- pnpm db:migrate:deploy
 pass-cli run --env-file "$AJOK_TEST_ENV_FILE" -- pnpm --filter @beagle/server test:unit trials/integrations/koiratietokanta

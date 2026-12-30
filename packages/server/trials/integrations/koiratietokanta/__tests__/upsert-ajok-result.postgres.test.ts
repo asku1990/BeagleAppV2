@@ -208,6 +208,57 @@ describe.skipIf(!testUrl)("Koiratietokanta AJOK upsert in PostgreSQL", () => {
     ]);
   });
 
+  it("rejects an empty keyed event at commit", async () => {
+    const request = payload();
+    const key = `KOKOKAUDENKOE:${request.Koepvm}|REG:${request.REKISTERINUMERO}`;
+    let insertCompleted = false;
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await tx.trialEvent.create({
+          data: {
+            koepaiva: new Date(request.Koepvm),
+            koekunta: request.KOEPAIKKA,
+            kokoKaudenKoeAvain: key,
+            kokoKaudenKoeSklId: request.SKLid,
+          },
+        });
+        insertCompleted = true;
+      }),
+    ).rejects.toThrow();
+    expect(insertCompleted).toBe(true);
+    expect(
+      await prisma.trialEvent.count({ where: { kokoKaudenKoeAvain: key } }),
+    ).toBe(0);
+  });
+
+  it("rejects a second dog in a keyed event at commit and keeps the first result", async () => {
+    const request = payload();
+    const { trialEventId, trialEntryId } = savedIds(await submit(request), 201);
+    const registration = `${request.REKISTERINUMERO}-OTHER`;
+    let insertCompleted = false;
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await tx.trialEntry.create({
+          data: {
+            trialEventId,
+            rekisterinumeroSnapshot: registration,
+            yksilointiAvain: `KOKOKAUDENKOE:${request.Koepvm}|REG:${registration}`,
+            koetyyppi: "KOKOKAUDENKOE",
+            lahde: "MANUAL_ADMIN",
+          },
+        });
+        insertCompleted = true;
+      }),
+    ).rejects.toThrow();
+    expect(insertCompleted).toBe(true);
+    expect(
+      await prisma.trialEntry.findMany({
+        where: { trialEventId },
+        select: { id: true },
+      }),
+    ).toEqual([{ id: trialEntryId }]);
+  });
+
   it("replaces a keyed manual result and preserves its IDs and unmatched dog link", async () => {
     const request = payload();
     const key = `KOKOKAUDENKOE:${request.Koepvm}|REG:${request.REKISTERINUMERO}`;

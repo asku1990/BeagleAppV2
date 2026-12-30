@@ -1,0 +1,35 @@
+[
+  {
+    "SKLid": 1900406001,
+    "REKISTERINUMERO": "AJOKTEST-A",
+    "Koepvm": "2026-10-10",
+    "KOEPAIKKA": "Helsinki",
+    "SKLkoemuoto": "AJOK",
+    "koekaudenkoe": "1",
+    "yt": "Testituomari A",
+    "I_AJO_MIN": "30",
+    "111_PALJAS_MAA": "1"
+  },
+  {
+    "SKLid": 1900406001,
+    "REKISTERINUMERO": "AJOKTEST-B",
+    "Koepvm": "2026-10-10",
+    "KOEPAIKKA": "Turku",
+    "SKLkoemuoto": "AJOK",
+    "koekaudenkoe": "1",
+    "yt": "Testituomari B",
+    "I_AJO_MIN": "40",
+    "111_PALJAS_MAA": "2"
+  },
+  {
+    "SKLid": 1900406001,
+    "REKISTERINUMERO": "AJOKTEST-A",
+    "Koepvm": "2026-10-11",
+    "KOEPAIKKA": "Oulu",
+    "SKLkoemuoto": "AJOK",
+    "koekaudenkoe": "1",
+    "yt": "Testituomari C",
+    "I_AJO_MIN": "50",
+    "111_PALJAS_MAA": "1"
+  }
+]
