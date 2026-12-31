@@ -41,6 +41,16 @@ pass-cli run --env-file "$AJOK_TEST_ENV_FILE" -- pnpm --filter @beagle/server te
 The current form saves an empty event before asking for the dog. A season-long
 event needs its dog at the first commit.
 
+- **Trial type:** Choose “Normaali” or “Koko kauden koe” once, when creating
+  the event. Remove the type selector from result creation and editing when
+  the combined creation flow ships. The server assigns `NORMAL` to results
+  added to ordinary events and `KOKOKAUDENKOE` to the single result created
+  with a season-long event. Never use a result form field to decide the type.
+  Edits preserve the stored type, including historical `PITKAKOE` entries.
+- **Incomplete historical eras:** Allow edits when an existing result has no
+  eras or gaps in its era numbers. Warn the administrator and preserve the
+  stored numbering without inserting missing eras or renumbering existing ones.
+  New results still require consecutive eras starting at 1.
 - **Create:** Offer “Koko kauden koe” on `/admin/trials/new`. Keep event fields
   in the form while entering the result. Reuse the result editor and have the
   server resolve the rule window from the date for display and again on save.
@@ -60,6 +70,12 @@ event needs its dog at the first commit.
 
 ## 3. Verify before enabling writes
 
+- **Admin type:** Verify both creation paths without a result type selector.
+  A forged result request cannot override the event type. Editing a historical
+  result must preserve its type even when the form omits it.
+- **Historical eras:** Correct a score on a result with no eras and another
+  with only era 2. Verify that neither edit changes the era numbers or related
+  lisätiedot. Reject the same incomplete sequences on creation.
 - **PostgreSQL:** Test concurrent submissions, a manual result followed by an
   API update, conflicting grant IDs, and rollback on a failed child write.
   Check that an empty keyed event and a second dog both fail at commit.
