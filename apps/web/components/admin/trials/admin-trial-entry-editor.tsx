@@ -6,7 +6,7 @@ import {
   formatTrialEntrySummary,
   getNextEraNumber,
   getTrialEntryFieldGroups,
-  type AdminTrialEntryCreateDraft,
+  type AdminTrialEntryDraft,
   type ResultCreateFieldSet,
   type TrialEntryCardId,
 } from "@/lib/admin/trials";
@@ -16,8 +16,8 @@ import { LisatiedotWorkspace } from "./internal/lisatiedot-workspace";
 import { ResultCreateCard } from "./internal/result-create-card";
 
 type Props = {
-  draft: AdminTrialEntryCreateDraft;
-  setDraft: React.Dispatch<React.SetStateAction<AdminTrialEntryCreateDraft>>;
+  draft: AdminTrialEntryDraft;
+  setDraft: React.Dispatch<React.SetStateAction<AdminTrialEntryDraft>>;
   fieldSet: ResultCreateFieldSet;
   openCards: ReadonlySet<TrialEntryCardId>;
   setOpenCards: React.Dispatch<

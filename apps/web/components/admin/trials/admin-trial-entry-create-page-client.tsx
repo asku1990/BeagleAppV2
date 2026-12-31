@@ -12,7 +12,7 @@ import { useI18n } from "@/hooks/i18n";
 import { useUnsavedTrialEntryGuard } from "@/hooks/admin/trials/manage/use-unsaved-trial-entry-guard";
 import { formatDateForFinland } from "@/lib/admin/core/date";
 import {
-  areAdminTrialEntryCreateDraftsEqual,
+  areAdminTrialEntryDraftsEqual,
   createAdminTrialEntryCreateDraft,
   getAdminTrialEventHref,
   getAdminTrialsHref,
@@ -125,7 +125,7 @@ function ResultCreateForm({
   const [workspaceResetKey, setWorkspaceResetKey] = React.useState(0);
   const [errorText, setErrorText] = React.useState<string | null>(null);
   const submittingRef = React.useRef(false);
-  const dirty = !areAdminTrialEntryCreateDraftsEqual(initial, draft);
+  const dirty = !areAdminTrialEntryDraftsEqual(initial, draft);
   const guard = useUnsavedTrialEntryGuard(dirty);
   const workspaceHref = getAdminTrialEventHref(event.trialEventId);
 

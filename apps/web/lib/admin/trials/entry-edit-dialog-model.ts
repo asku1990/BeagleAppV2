@@ -127,7 +127,7 @@ export function toEntryDraft(entry: AdminTrialEventEntry): EntryDraft {
   };
 }
 
-export function toEraDrafts(entry: AdminTrialEventEntry): EraDraft[] {
+export function toStoredEraDrafts(entry: AdminTrialEventEntry): EraDraft[] {
   const mapped = (entry.eras ?? []).map((era) => ({
     era: era.era,
     alkoi: era.alkoi ?? "",
@@ -143,10 +143,13 @@ export function toEraDrafts(entry: AdminTrialEventEntry): EraDraft[] {
     huomautusTeksti: era.huomautusTeksti ?? "",
   }));
 
-  if (!mapped.some((era) => era.era === 1)) {
-    mapped.push(createEmptyEraDraft(1));
-  }
   return mapped.sort((left, right) => left.era - right.era);
+}
+
+export function toEraDrafts(entry: AdminTrialEventEntry): EraDraft[] {
+  const eras = toStoredEraDrafts(entry);
+  if (!eras.some((era) => era.era === 1)) eras.unshift(createEmptyEraDraft(1));
+  return eras;
 }
 
 export function toLisatietoRows(

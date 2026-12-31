@@ -383,7 +383,6 @@ describe("updateAdminTrialEntry", () => {
             replaceKeys: [
               { koodi: "10", osa: "" },
               { koodi: "25", osa: "a" },
-              { koodi: "27", osa: "c" },
               { koodi: "62", osa: "" },
               { koodi: "90", osa: "legacy" },
             ],
@@ -420,13 +419,7 @@ describe("updateAdminTrialEntry", () => {
           },
           {
             era: 2,
-            replaceKeys: [
-              { koodi: "10", osa: "" },
-              { koodi: "25", osa: "a" },
-              { koodi: "27", osa: "c" },
-              { koodi: "62", osa: "" },
-              { koodi: "90", osa: "legacy" },
-            ],
+            replaceKeys: [{ koodi: "27", osa: "c" }],
             items: [
               {
                 koodi: "27",
@@ -617,7 +610,7 @@ describe("updateAdminTrialEntry", () => {
     });
   });
 
-  it("returns success when db update succeeds and normalizes write input", async () => {
+  it("normalizes keys and preserves submitted entry and era text", async () => {
     updateAdminTrialEntryWriteDbMock.mockResolvedValue({
       status: "updated",
       trialEventId: "event-1",
@@ -682,23 +675,23 @@ describe("updateAdminTrialEntry", () => {
       trialEventId: "event-1",
       trialEntryId: "entry-1",
       entry: expect.objectContaining({
-        koemaasto: "Forest",
-        koemuoto: null,
+        koemaasto: " Forest ",
+        koemuoto: " ",
         points: 80.5,
         koiriaLuokassa: 2,
         haku: 12.5,
         huomautus: "LUOPUI",
-        huomautusTeksti: null,
-        judge: "Judge",
+        huomautusTeksti: " ",
+        judge: " Judge ",
       }),
       eras: [
         expect.objectContaining({
           era: 1,
-          alkoi: "10:00",
+          alkoi: " 10:00 ",
           hakumin: 15,
           ajomin: 30,
           haku: 5.5,
-          huomautusTeksti: "Note",
+          huomautusTeksti: " Note ",
         }),
       ],
       lisatiedotByEra: [

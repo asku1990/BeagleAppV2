@@ -90,12 +90,20 @@ or date cutoff is needed. Keep legacy import, statistics and `PK` rendering inta
   `TRIAL_ENTRY_REGISTRATION_CONFLICT`.
 - Manual result writes require each normalized lisätieto `(koodi, osa)` pair
   to occur only once across the submitted matrix rows.
+- Result updates submit the full list of retained eras. Within each lisätieto
+  row, an omitted era value preserves the stored cell; an explicit `arvo: null`
+  clears only that era's cell. The card editor's update model keeps the stored
+  trial type for every result and compares raw cell values before serialization.
+  An explicit `"0"` remains `"0"` even for a current-rule marker.
+  Edited cells can supply their own `metadata` (`nimi`, `jarjestys`), including
+  nulls. New cells use row defaults. The editor trims changed entry and era
+  text; the update service preserves submitted text, including historical
+  spacing. Creation continues to normalize text on the server.
 - Lisätieto UI sorting is separate from its integer persisted `jarjestys`;
   unused create-form rows are omitted from the write payload.
-- The result-create field registry owns create-only visibility, ordering,
-  business grouping, semantic input kinds, localized value-hint categories,
-  and control-to-persistence mapping. Shared edit components use their default
-  complete field set and do not consume create-only configuration.
+- The card editor uses the result-create registry for visibility, ordering,
+  grouping, input kinds and value hints. Only creation applies its persistence
+  conversions. The existing edit dialog uses the complete default field set.
 - Manual-result validation errors may carry safe structured field context for
   localized feedback without exposing raw user-entered values.
 - `TrialEvent.koepaiva` is a PostgreSQL `DATE`; all trial contracts serialize
