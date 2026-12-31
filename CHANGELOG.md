@@ -16,6 +16,8 @@ This project uses a user-facing changelog format.
 
 ### Changed
 
+- Pitkä koe säilyy historiatiedoissa. Uusia Pitkä koe -tuloksia ei voi enää lisätä ylläpidossa tai Koiratietokannan rajapinnan kautta.
+
 ### Fixed
 
 - Koiratietokannasta lähetetyt koko kauden koesuoritukset tallentuvat erillisiksi tapahtumiksi omilla koepäivillään, koepaikoillaan ja ylituomareillaan.

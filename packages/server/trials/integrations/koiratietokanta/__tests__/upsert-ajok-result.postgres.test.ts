@@ -314,17 +314,21 @@ describe.skipIf(!testUrl)("Koiratietokanta AJOK upsert in PostgreSQL", () => {
     }
   });
 
-  it("keeps ordinary and PITKAKOE entries under the same event when SKLid matches", async () => {
+  it("rejects PITKAKOE and groups ordinary entries by SKLid", async () => {
     const ordinary = { ...payload(), koekaudenkoe: "0" };
-    const historical = {
+    const second = {
       ...ordinary,
       REKISTERINUMERO: `${ordinary.REKISTERINUMERO}-OLD`,
-      pitkakoe: "1",
+      pitkakoe: "0",
     };
     const ordinaryIds = savedIds(await submit(ordinary), 201);
-    const historicalIds = savedIds(await submit(historical), 201);
-    expect(ordinaryIds.trialEventId).toBe(historicalIds.trialEventId);
-    expect(ordinaryIds.trialEntryId).not.toBe(historicalIds.trialEntryId);
+    expect(await submit({ ...second, pitkakoe: true })).toMatchObject({
+      status: 400,
+      body: { code: "VALIDATION_ERROR" },
+    });
+    const secondIds = savedIds(await submit(second), 201);
+    expect(ordinaryIds.trialEventId).toBe(secondIds.trialEventId);
+    expect(ordinaryIds.trialEntryId).not.toBe(secondIds.trialEntryId);
     const event = await prisma.trialEvent.findUniqueOrThrow({
       where: { sklKoeId: ordinary.SKLid },
       include: { entries: { orderBy: { rekisterinumeroSnapshot: "asc" } } },
@@ -338,8 +342,8 @@ describe.skipIf(!testUrl)("Koiratietokanta AJOK upsert in PostgreSQL", () => {
           yksilointiAvain: `SKL:${ordinary.SKLid}|REG:${ordinary.REKISTERINUMERO}`,
         },
         {
-          koetyyppi: "PITKAKOE",
-          yksilointiAvain: `SKL:${ordinary.SKLid}|REG:${historical.REKISTERINUMERO}`,
+          koetyyppi: "NORMAL",
+          yksilointiAvain: `SKL:${ordinary.SKLid}|REG:${second.REKISTERINUMERO}`,
         },
       ],
     });

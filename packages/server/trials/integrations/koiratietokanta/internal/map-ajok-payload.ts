@@ -82,6 +82,13 @@ export function mapKoiratietokantaAjokPayload(
   const issues: KoiratietokantaAjokValidationIssue[] = [];
   const warnings: KoiratietokantaAjokWarning[] = [];
   const koekaudenkoe = parseBooleanFlag(payload.koekaudenkoe);
+  if (parseBooleanFlag(payload.pitkakoe)) {
+    issues.push({
+      field: "pitkakoe",
+      code: "INVALID",
+      message: "Pitkä koe is reserved for historical imports.",
+    });
+  }
   const sklKoeId = parseInteger(payload.SKLid);
   if (sklKoeId === null) {
     issues.push({
@@ -140,24 +147,9 @@ export function mapKoiratietokantaAjokPayload(
   const ylituomariNimi = normalizeText(payload.yt);
   const ylituomariNumero = normalizeText(payload.ytnro);
   const lisatiedot = mapKoiratietokantaAjokLisatiedot(payload);
-  const pitkakoe = parseBooleanFlag(payload.pitkakoe);
   const luopui = parseBooleanFlag(payload.luopui);
   const suljettu = parseBooleanFlag(payload.suljettu);
   const keskeytetty = parseBooleanFlag(payload.keskeytti);
-
-  if (koekaudenkoe === true && pitkakoe === true) {
-    return {
-      ok: false,
-      issues: [
-        {
-          field: "koekaudenkoe",
-          code: "INVALID",
-          message:
-            "koekaudenkoe and pitkakoe cannot both be true for the same entry.",
-        },
-      ],
-    };
-  }
 
   const activeHuomautusFlags = [
     { field: "luopui", value: luopui },
@@ -182,9 +174,7 @@ export function mapKoiratietokantaAjokPayload(
   const koetyyppi =
     koekaudenkoe === true
       ? TrialEntryKoetyyppi.KOKOKAUDENKOE
-      : pitkakoe === true
-        ? TrialEntryKoetyyppi.PITKAKOE
-        : TrialEntryKoetyyppi.NORMAL;
+      : TrialEntryKoetyyppi.NORMAL;
   const huomautus =
     luopui === true
       ? TrialEntryHuomautus.LUOPUI

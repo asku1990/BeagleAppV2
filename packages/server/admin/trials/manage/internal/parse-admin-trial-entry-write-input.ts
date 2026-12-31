@@ -119,7 +119,10 @@ export function parseAdminTrialEntryWriteInput(
   if (!hasWriteContainerShape(input)) {
     return failure("entry", "invalid_write_shape");
   }
-  if (!VALID_KOETYYPIT.has(input.entry.koetyyppi)) {
+  if (
+    !VALID_KOETYYPIT.has(input.entry.koetyyppi) ||
+    (options.mode === "create" && input.entry.koetyyppi === "PITKAKOE")
+  ) {
     return failure("entry", "invalid_koetyyppi");
   }
   if (

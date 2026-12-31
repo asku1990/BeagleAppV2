@@ -42,7 +42,7 @@ export function EntryMetaBasicFields({
             <select
               className="h-10 w-full rounded-md border border-input bg-transparent px-3 text-sm"
               value={entryDraft.koetyyppi}
-              disabled={isPending}
+              disabled={isPending || entryDraft.koetyyppi === "PITKAKOE"}
               onChange={(event) =>
                 updateField(
                   "koetyyppi",
@@ -52,7 +52,9 @@ export function EntryMetaBasicFields({
             >
               <option value="NORMAL">Normaali</option>
               <option value="KOKOKAUDENKOE">Koko kauden koe</option>
-              <option value="PITKAKOE">Pitkä koe</option>
+              {entryDraft.koetyyppi === "PITKAKOE" && (
+                <option value="PITKAKOE">Pitkä koe</option>
+              )}
             </select>
           </label>
         ) : null}

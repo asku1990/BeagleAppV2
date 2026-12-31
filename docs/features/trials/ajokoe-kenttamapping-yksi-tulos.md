@@ -87,7 +87,7 @@ Huomio:
 | `SIJOITUS_LUOKASSA`                | `TrialEntry.sijoitus`                                    |
 | `KOIRIA_LUOKASSA`                  | `TrialEntry.koiriaLuokassa`                              |
 | `koekaudenkoe`                     | `TrialEntry.koetyyppi = KOKOKAUDENKOE`                   |
-| `pitkakoe`                         | `TrialEntry.koetyyppi = PITKAKOE`                        |
+| `pitkakoe`                         | Tosi arvo hylätään (`400 VALIDATION_ERROR`).             |
 | flagit puuttuvat / `0`             | `TrialEntry.koetyyppi = NORMAL`                          |
 | `KELI`                             | compatibility input `keli`, persisted to `TrialEntry.ke` |
 | `111_PALJAS_MAA`..`113_PALJAS_MAA` | `TrialEraLisatieto` code `11` (`Paljas maa`)             |
@@ -106,7 +106,7 @@ Huomio:
 - `KOEMUOTO` on lähdedatan koetason tieto. Sitä ei käytetä
   `TrialEntry.koemuoto`-kentän fallback-arvona; entry-tason `koemuoto`
   täytetään vain `SKLkoemuoto`-kentästä.
-- Jos sekä `koekaudenkoe` että `pitkakoe` ovat totta, payload hylätään.
+- Vain historiatuonti luo `PITKAKOE`-tuloksia. API:ssa `pitkakoe` jätetään pois tai annetaan epätotena.
 - Top-level weather uses `TrialEntry.ke`.
 
 ## Legacy `SIJA` normalisointi phase 5:ssä
