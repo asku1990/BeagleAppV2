@@ -1,6 +1,7 @@
 export * from "./trial-route";
 export * from "./submit-admin-trial-event-creation";
 export * from "./entry-create-model";
+export * from "./entry-editor-presentation";
 export * from "./result-create-field-registry";
 export {
   createEmptyEraDraft,

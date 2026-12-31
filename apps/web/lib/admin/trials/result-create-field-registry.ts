@@ -18,6 +18,8 @@ export type ResultCreatePresentationGroup =
   | "result"
   | "judges";
 
+export type TrialEntryCardId = ResultCreatePresentationGroup | "additional";
+
 export type ResultCreateLisatietoField = AdminTrialLisatietoConfig & {
   inputKind: ResultCreateSemanticInputKind;
   valueHint: ResultCreateValueHint;
