@@ -3,6 +3,16 @@
 Developer notes for the admin trial event flow (`BEJ-76`, `BEJ-81`, `BEJ-103`
 and follow-up admin flow redesign).
 
+## Historical trial type
+
+Only legacy imports create `PITKAKOE` (Pitkä koe). New results use `NORMAL`
+or `KOKOKAUDENKOE`. Keep the type locked on historical entries while allowing
+other fields to be edited. The update checks the stored type in the same write
+so clients cannot switch into or out of `PITKAKOE`.
+
+Use the stored type, regardless of the event date. No separate creation flow
+or date cutoff is needed. Keep legacy import, statistics and `PK` rendering intact.
+
 ## Primary purpose
 
 - The admin list page is a navigation-only event index for canonical AJOK

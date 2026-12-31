@@ -135,7 +135,10 @@ describe("upsertKoiratietokantaAjokResultDb", () => {
     txMock.trialEvent.upsert.mockResolvedValue({ id: "event-1" });
     txMock.dogRegistration.findUnique.mockResolvedValue({ dogId: "dog-1" });
     txMock.trialEntry.findUnique.mockResolvedValue(null);
-    txMock.trialEntry.upsert.mockResolvedValue({ id: "entry-1" });
+    txMock.trialEntry.upsert.mockResolvedValue({
+      id: "entry-1",
+      dogId: "dog-1",
+    });
     txMock.trialEra.deleteMany.mockResolvedValue({ count: 0 });
     txMock.trialEra.create
       .mockResolvedValueOnce({ id: "era-1", era: 1 })
@@ -295,7 +298,7 @@ describe("upsertKoiratietokantaAjokResultDb", () => {
     expect(result).toMatchObject({
       created: false,
       updated: true,
-      dogFound: false,
+      dogFound: true,
     });
     expect(txMock.trialEntry.upsert).toHaveBeenCalledWith(
       expect.objectContaining({

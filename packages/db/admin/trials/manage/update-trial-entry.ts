@@ -24,6 +24,11 @@ export async function updateAdminTrialEntryWriteDb(
       where: {
         id: input.trialEntryId,
         trialEventId: input.trialEventId,
+        // Check the stored type atomically: edits cannot enter or leave PITKAKOE.
+        koetyyppi:
+          input.entry.koetyyppi === "PITKAKOE"
+            ? "PITKAKOE"
+            : { not: "PITKAKOE" },
       },
       data: {
         koemaasto: input.entry.koemaasto,

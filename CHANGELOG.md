@@ -16,9 +16,22 @@ This project uses a user-facing changelog format.
 
 ### Changed
 
+- Pitkä koe säilyy historiatiedoissa. Uusia Pitkä koe -tuloksia ei voi enää lisätä ylläpidossa tai Koiratietokannan rajapinnan kautta.
+
 ### Fixed
 
+- Koiratietokannasta lähetetyt koko kauden koesuoritukset tallentuvat erillisiksi tapahtumiksi omilla koepäivillään, koepaikoillaan ja ylituomareillaan.
+- AJOK-tuloksen päivitys ei enää varoita puuttuvasta koiralinkistä, jos tulos on jo yhdistetty koiraan.
+
 ### Removed
+
+## [1.2.10] - 2026-12-23
+
+### Fixed
+
+- Koko kauden kokeiden aiemmin yhteen liitetyt suoritukset näkyvät korjatuissa tuloksissa erillisinä tapahtumina omilla koepäivillään ja koepaikoillaan.
+- Koko kauden kokeen sijoituksena näkyy nyt KK koetuloksissa, koiran tiedoissa ja leikepöydälle kopioiduissa tuloksissa.
+- Koetuloksissa puuttuva sijoitus näytetään yhdenmukaisesti viivalla (-).
 
 ## [1.2.9] - 2026-12-13
 

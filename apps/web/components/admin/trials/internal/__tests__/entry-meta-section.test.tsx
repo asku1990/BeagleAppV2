@@ -37,6 +37,18 @@ const entryDraft: EntryDraft = {
 };
 
 describe("EntryMetaSection", () => {
+  it("locks the type of historical entries", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(EntryMetaSection, {
+        entryDraft: { ...entryDraft, koetyyppi: "PITKAKOE" },
+        isPending: false,
+        onChange: vi.fn(),
+      }),
+    );
+    expect(html).toMatch(/Koetyyppi<\/span><select[^>]*disabled/);
+    expect(html).toContain('value="PITKAKOE" selected');
+  });
+
   it("renders PDF metadata and score fields", () => {
     const html = renderToStaticMarkup(
       React.createElement(EntryMetaSection, {
@@ -47,6 +59,7 @@ describe("EntryMetaSection", () => {
     );
 
     expect(html).toContain("Kokeen ja koiran tiedot");
+    expect(html).not.toContain("PITKAKOE");
     expect(html).toContain("Koemaasto");
     expect(html).toContain("Paljas maa");
     expect(html).toContain("Lumikeli");

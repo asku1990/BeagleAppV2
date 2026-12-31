@@ -142,7 +142,14 @@ erDiagram
 - `DogColor.code` primary key
 - `DogRegistration.registrationNo` unique
 - `TrialResult.sourceKey` unique
-- `TrialEvent.sklKoeId` unique (nullable in legacy phase2 fallback)
+- `TrialEvent.sklKoeId` unique; null for legacy fallback and converted season-long trials
+- `TrialEvent.kokoKaudenKoeSklId` indexed, shared across performances under one
+  grant. `TrialEvent.kokoKaudenKoeAvain` is the unique performance key. The
+  migration adds both as nullable fields without converting existing events.
+  PostgreSQL requires both fields together, with neither `sklKoeId` nor
+  `legacyEventKey` set. Deferred triggers require a keyed event to have exactly
+  one `KOKOKAUDENKOE` entry at commit. Its `yksilointiAvain` must match the
+  event key, performance date, and registration snapshot.
 - `TrialEvent.legacyEventKey` unique (nullable, used for legacy fallback identity)
 - `TrialEntry.yksilointiAvain` unique
 - `TrialEntry.[trialEventId, rekisterinumeroSnapshot]` unique

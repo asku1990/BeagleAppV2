@@ -102,6 +102,7 @@ export type BeagleTrialDetailsRow = {
   weather: string | null;
   award: string | null;
   classCode: string | null;
+  koetyyppi: "NORMAL" | "KOKOKAUDENKOE" | "PITKAKOE";
   rank: string | null;
   points: number | null;
   judge: string | null;

@@ -1,7 +1,11 @@
+export { runSeasonTrialRepairDb } from "./season-trial-repair";
+export {
+  SeasonTrialSklIdConflictError,
+  type KoiratietokantaAjokEventDbInput,
+} from "./internal/upsert-ajok-event";
 export {
   upsertKoiratietokantaAjokResultDb,
   type KoiratietokantaAjokEntryDbInput,
-  type KoiratietokantaAjokEventDbInput,
   type KoiratietokantaAjokEraDbInput,
   type KoiratietokantaAjokEraLisatietoDbInput,
   type KoiratietokantaAjokLisatietoDbInput,

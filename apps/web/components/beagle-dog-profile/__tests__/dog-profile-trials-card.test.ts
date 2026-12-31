@@ -58,7 +58,11 @@ describe("DogProfileTrialsCard", () => {
     );
   });
 
-  it("keeps pair rank separator as pipe", () => {
+  it.each([
+    ["NORMAL", "8|12", "8|12"],
+    ["KOKOKAUDENKOE", null, "KK"],
+    ["KOKOKAUDENKOE", "0", "KK"],
+  ] as const)("renders %s with rank %s as %s", (koetyyppi, rank, expected) => {
     const html = renderToStaticMarkup(
       React.createElement(DogProfileTrialsCard, {
         dogId: "dog_1",
@@ -69,9 +73,9 @@ describe("DogProfileTrialsCard", () => {
             place: "Rovaniemi",
             date: "2024-02-01",
             weather: "P",
-            koetyyppi: "NORMAL",
+            koetyyppi,
             koiriaLuokassa: null,
-            rank: "8|12",
+            rank,
             points: 74.2,
             award: null,
             judge: null,
@@ -90,7 +94,7 @@ describe("DogProfileTrialsCard", () => {
       }),
     );
 
-    expect(html).toContain(">8|12<");
+    expect(html).toContain(`>${expected}<`);
     expect(html).not.toContain("trial-entry-2");
   });
 });

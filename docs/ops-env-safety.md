@@ -219,6 +219,9 @@ To limit phase 3 to show events before a boundary date, set
 Set it to the first date handled by a newer Excel import. Leave it unset or
 blank to import all show rows.
 
+[AJOK season-long trial repair](planning/ajok-season-trial-implementation.md#4-coordinate-the-data-repair-and-rollout)
+is limited to local and staging. Even a dry run locks both trial tables.
+
 Phase-5 trial runtime projection:
 
 ```bash

@@ -333,6 +333,7 @@ describe("trials service", () => {
           award: "1",
           huomautus: null,
           classCode: "V",
+          koetyyppi: "KOKOKAUDENKOE",
           rank: "1",
           points: 88.5,
           judge: "Judge Main",
@@ -354,6 +355,10 @@ describe("trials service", () => {
     if (!result.body.ok) throw new Error("Expected ok=true");
 
     expect(result.body.data.items[0]?.award).toBe("Voi 1");
+    expect(result.body.data.items[0]).toMatchObject({
+      koetyyppi: "KOKOKAUDENKOE",
+      rank: "1",
+    });
     expect(result.body.data.items[0]?.trialRuleWindowId).toBe(
       "trw_post_20230801",
     );

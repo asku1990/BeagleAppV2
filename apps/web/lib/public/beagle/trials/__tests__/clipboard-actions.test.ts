@@ -92,6 +92,7 @@ describe("trial clipboard actions", () => {
         weather: "L",
         award: "1",
         classCode: "V",
+        koetyyppi: "NORMAL",
         rank: "1",
         points: 88.2,
         judge: "Judge A",

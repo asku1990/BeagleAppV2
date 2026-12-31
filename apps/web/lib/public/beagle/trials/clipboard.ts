@@ -5,7 +5,7 @@ import type {
   BeagleTrialDetailsRow,
   BeagleTrialSearchRow,
 } from "@beagle/contracts";
-import { formatPlacement } from "@/lib/public/beagle/trials/display-formatters";
+import { formatPlacement, formatTrialRank } from "./display-formatters";
 import { formatTrialWeatherSummary } from "./weather";
 
 type TrialClipboardLabels = {
@@ -151,7 +151,7 @@ export function formatTrialDetailRowForClipboard(
     row.sex,
     formatMaybeString(row.weather),
     formatAwardForClipboard(row.award, row.classCode),
-    formatMaybeString(row.rank),
+    formatTrialRank(row),
     formatMaybeNumber(row.points),
     formatMaybeString(row.judge),
     formatMaybeNumber(row.haku),
@@ -205,7 +205,7 @@ export function formatTrialDetailRowsForClipboard(
     row.sex,
     formatMaybeString(row.weather),
     formatAwardForClipboard(row.award, row.classCode),
-    formatMaybeString(row.rank),
+    formatTrialRank(row),
     formatMaybeNumber(row.points),
     formatMaybeString(row.judge),
     formatMaybeNumber(row.haku),

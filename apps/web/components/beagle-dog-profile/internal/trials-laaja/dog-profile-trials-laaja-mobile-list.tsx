@@ -5,15 +5,13 @@ import { FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { beagleTheme } from "@/components/ui/beagle-theme";
 import {
-  getBeagleTrialHref,
-  getTrialPdfPageHref,
-} from "@/lib/public/beagle/trials";
-import {
   FALLBACK_VALUE,
   formatDate,
   formatNumber,
   formatPlacement,
-} from "@/lib/public/beagle/trials/display-formatters";
+  getBeagleTrialHref,
+  getTrialPdfPageHref,
+} from "@/lib/public/beagle/trials";
 import { cn } from "@/lib/utils";
 import type { BeagleDogProfileTrialRowDto } from "@beagle/contracts";
 import { DogProfileTrialsEraMobileTable } from "./dog-profile-trials-era-mobile-table";

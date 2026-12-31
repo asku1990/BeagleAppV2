@@ -63,6 +63,18 @@ function createInput(): AdminTrialEntryWriteData {
 }
 
 describe("parseAdminTrialEntryWriteInput", () => {
+  it("allows PITKAKOE only on edits", () => {
+    const input = createInput();
+    input.entry.koetyyppi = "PITKAKOE";
+    expect(parseAdminTrialEntryWriteInput(input, { mode: "create" })).toEqual({
+      ok: false,
+      issue: { area: "entry", reason: "invalid_koetyyppi" },
+    });
+    expect(parseAdminTrialEntryWriteInput(input, { mode: "update" }).ok).toBe(
+      true,
+    );
+  });
+
   it.each([
     null,
     {},

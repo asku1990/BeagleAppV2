@@ -15,6 +15,7 @@ import {
 } from "@/lib/public/beagle/dogs/profile";
 import {
   copyDogProfileTrialRowsToClipboard,
+  formatTrialRank,
   getBeagleTrialHref,
   getTrialPdfPageHref,
 } from "@/lib/public/beagle/trials";
@@ -41,19 +42,6 @@ function formatPoints(points: number | null): string {
   return points.toFixed(2);
 }
 
-function formatRank(rank: string | null): string {
-  if (!rank) {
-    return FALLBACK_VALUE;
-  }
-
-  const trimmed = rank.trim();
-  if (!trimmed) {
-    return FALLBACK_VALUE;
-  }
-
-  return trimmed;
-}
-
 export function DogProfileTrialsCard({
   dogId,
   rows,
@@ -68,7 +56,9 @@ export function DogProfileTrialsCard({
 
   const hasWeather = rows.some((r) => r.weather != null);
   const hasAward = rows.some((r) => r.award != null);
-  const hasRank = rows.some((r) => r.rank != null);
+  const hasRank = rows.some(
+    (r) => r.koetyyppi === "KOKOKAUDENKOE" || r.rank != null,
+  );
   const hasPoints = rows.some((r) => r.points != null);
   const hasJudge = rows.some((r) => r.judge != null);
   const hasSearchWork = rows.some((r) => r.haku != null);
@@ -255,7 +245,7 @@ export function DogProfileTrialsCard({
                         </td>
                       )}
                       {hasRank && (
-                        <td className="px-2 py-2">{formatRank(row.rank)}</td>
+                        <td className="px-2 py-2">{formatTrialRank(row)}</td>
                       )}
                       {hasPoints && (
                         <td className="px-2 py-2">
@@ -344,7 +334,7 @@ export function DogProfileTrialsCard({
                         <span className={beagleTheme.mutedText}>
                           {t("dog.profile.trials.col.rank")}:
                         </span>{" "}
-                        <span>{formatRank(row.rank)}</span>
+                        <span>{formatTrialRank(row)}</span>
                       </p>
                     )}
                     {hasPoints && (

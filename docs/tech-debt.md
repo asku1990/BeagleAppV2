@@ -26,6 +26,33 @@ Use this format for new entries:
 
 ## Entries
 
+## 2026-12-23 - Split public trial clipboard helpers
+
+- Area: `apps/web/lib/public/beagle/trials/clipboard.ts`.
+- Issue: The module mixes formatting, clipboard writes and notifications. Single and bulk exports duplicate trial detail headers and rows.
+- Impact: Column and formatting changes can leave the two exports inconsistent.
+- Suggested fix: Separate formatters by view, share the detail row and header logic, and preserve public exports and clipboard output. Verify with the existing clipboard tests.
+- Trigger to revisit: Before adding another trial export or changing its columns.
+- Ticket: Unassigned follow-up.
+
+## 2026-12-23 - Prevent deadlocks during concurrent trial edits and deletions
+
+- Area: `packages/db`, admin trial writes and `check_kokokaudenkoe_entries`.
+- Issue: An event edit locks the event before its entries. A concurrent entry deletion locks the entry first, then the deferred trigger locks the event even for ordinary trials.
+- Impact: Reproduced locally on an ordinary trial. PostgreSQL aborts one transaction (`40P01`); the failed action must be retried.
+- Suggested fix: Align lock order or narrow trigger locking in a new migration. Retest with two connections and verify the one-entry constraint during concurrent writes.
+- Trigger to revisit: A reported deadlock or increased overlap between admin and API writes.
+- Ticket: Unassigned follow-up.
+
+## 2026-12-23 - Remove the AJOK season-long trial repair tooling
+
+- Area: Koiratietokanta AJOK, `packages/server` and `packages/db`.
+- Issue: The one-off repair command remains useful while the rollout is being verified.
+- Impact: Keeping it indefinitely leaves an unnecessary write command to maintain.
+- Suggested fix: Follow the [cleanup checklist](planning/ajok-season-trial-implementation.md#5-remove-one-off-repair-tooling-after-rollout) in a separate commit.
+- Trigger to revisit: After post-release monitoring, once all environments are verified and no rerun is expected.
+- Ticket: Unassigned follow-up.
+
 ## 2026-12-13 - Verify trial summary parity in PostgreSQL
 
 - Area: Ajokokeet laaja, dog and whole-breed summaries.

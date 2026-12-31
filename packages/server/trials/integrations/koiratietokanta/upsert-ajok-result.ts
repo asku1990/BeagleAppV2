@@ -4,6 +4,7 @@ import {
 } from "@beagle/contracts";
 import {
   listActiveTrialRuleWindowsDb,
+  SeasonTrialSklIdConflictError,
   upsertKoiratietokantaAjokResultDb,
 } from "@beagle/db";
 import { toErrorLog, withLogContext } from "@server/core/logger";
@@ -23,7 +24,14 @@ export async function upsertKoiratietokantaAjokResultService(
   const mapped = mapKoiratietokantaAjokPayload(payload);
   if (!mapped.ok) {
     log.warn(
-      { event: "validation_failed", issues: mapped.issues },
+      {
+        event: "validation_failed",
+        status: 400,
+        code: "VALIDATION_ERROR",
+        reason: "invalid_ajok_payload",
+        issues: mapped.issues,
+        durationMs: Date.now() - startedAt,
+      },
       "koiratietokanta AJOK result rejected because required fields are invalid",
     );
     return {
@@ -95,6 +103,23 @@ export async function upsertKoiratietokantaAjokResultService(
       },
     };
   } catch (error) {
+    if (error instanceof SeasonTrialSklIdConflictError) {
+      const code = "SEASON_TRIAL_SKL_ID_CONFLICT";
+      log.warn(
+        {
+          event: "season_trial_skl_id_conflict",
+          status: 409,
+          code,
+          reason: "performance_has_different_skl_id",
+          durationMs: Date.now() - startedAt,
+        },
+        "koiratietokanta AJOK result rejected because the performance has a different SKLid",
+      );
+      return {
+        status: 409,
+        body: { ok: false, code, error: error.message },
+      };
+    }
     log.error(
       { ...toErrorLog(error), durationMs: Date.now() - startedAt },
       "koiratietokanta AJOK result upsert failed",

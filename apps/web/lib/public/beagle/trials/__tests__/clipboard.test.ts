@@ -38,6 +38,7 @@ describe("formatTrialDetailRowForClipboard", () => {
         weather: "K",
         award: "1 (K)",
         classCode: "V",
+        koetyyppi: "NORMAL",
         rank: "1",
         points: 80,
         judge: "Judge Z",
@@ -68,6 +69,7 @@ describe("formatTrialDetailRowForClipboard", () => {
         weather: "L",
         award: "Voi 1",
         classCode: "V",
+        koetyyppi: "KOKOKAUDENKOE",
         rank: "1",
         points: 88.5,
         judge: "Judge A",
@@ -86,7 +88,7 @@ describe("formatTrialDetailRowForClipboard", () => {
     const lines = output.split("\n");
     expect(lines[0]).toContain("N:o\tRek.nro\tNimi");
     expect(lines[1]).toContain("3\tFI-1/20\tAatu");
-    expect(lines[1]).toContain("\t88.5\t");
+    expect(lines[1]).toContain("\tVoi 1\tKK\t88.5\t");
   });
 
   it("sanitizes tabs/newlines and normalizes nulls", () => {
@@ -101,6 +103,7 @@ describe("formatTrialDetailRowForClipboard", () => {
         weather: null,
         award: null,
         classCode: null,
+        koetyyppi: "NORMAL",
         rank: null,
         points: null,
         judge: null,
@@ -135,6 +138,7 @@ describe("formatTrialDetailRowsForClipboard", () => {
           weather: "L",
           award: "Voi 1",
           classCode: "V",
+          koetyyppi: "NORMAL",
           rank: "1",
           points: 88.5,
           judge: "Judge A",
@@ -156,7 +160,8 @@ describe("formatTrialDetailRowsForClipboard", () => {
           weather: null,
           award: null,
           classCode: null,
-          rank: null,
+          koetyyppi: "KOKOKAUDENKOE",
+          rank: "0",
           points: null,
           judge: null,
           haku: null,
@@ -176,6 +181,8 @@ describe("formatTrialDetailRowsForClipboard", () => {
     expect(lines[0]).toContain("N:o\tRek.nro\tNimi");
     expect(lines[1]).toContain("1\tFI-1/20\tAatu");
     expect(lines[2]).toContain("2\tFI-2/20\tBella");
+    expect(lines[1]?.split("\t")[6]).toBe("1");
+    expect(lines[2]?.split("\t")[6]).toBe("KK");
   });
 });
 

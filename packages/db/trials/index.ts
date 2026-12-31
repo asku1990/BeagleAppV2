@@ -28,7 +28,9 @@ export type {
 } from "./types";
 export { getTrialDogPdfDataDb } from "./pdf";
 export {
+  runSeasonTrialRepairDb,
   upsertKoiratietokantaAjokResultDb,
+  SeasonTrialSklIdConflictError,
   type KoiratietokantaAjokEntryDbInput,
   type KoiratietokantaAjokEventDbInput,
   type KoiratietokantaAjokEraDbInput,

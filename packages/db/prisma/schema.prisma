@@ -418,6 +418,10 @@ model TrialEvent {
   kennelpiiri    String?
   kennelpiirinro String?
 
+  // Shared grant ID and unique performance key for season-long trials.
+  kokoKaudenKoeSklId Int?
+  kokoKaudenKoeAvain String? @unique
+
   // 10) tuomarit ja vahvistus (event-taso)
   ylituomariNimi   String?
   ylituomariNumero String?
@@ -432,6 +436,7 @@ model TrialEvent {
   updatedAt         DateTime         @updatedAt
 
   @@index([koepaiva])
+  @@index([kokoKaudenKoeSklId])
   @@index([koekunta, koepaiva])
   @@index([trialRuleWindowId])
 }

@@ -11,6 +11,7 @@ export {
 } from "@prisma/client";
 
 export { prisma } from "./core/prisma";
+export { resolveDatabaseUrl } from "./core/resolve-database-url";
 export {
   runInAuditContextDb,
   type AuditContextDb,
@@ -169,7 +170,9 @@ export {
   listActiveTrialRuleWindowsDb,
   searchBeagleTrialsDb,
   buildTrialEntryIdentity,
+  runSeasonTrialRepairDb,
   upsertKoiratietokantaAjokResultDb,
+  SeasonTrialSklIdConflictError,
   type BeagleTrialDetailsRequestDb,
   type BeagleTrialDetailsResponseDb,
   type BeagleTrialDetailsRowDb,
