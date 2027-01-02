@@ -92,6 +92,8 @@ vi.mock("@/queries/admin/trials", () => ({
           kennelpiiri: null,
           kennelpiirinro: null,
           sklKoeId: 12345,
+          trialTypes: ["NORMAL"],
+          season: null,
           dogCount: 2,
         },
         {
@@ -106,6 +108,8 @@ vi.mock("@/queries/admin/trials", () => ({
           kennelpiiri: null,
           kennelpiirinro: null,
           sklKoeId: 22222,
+          trialTypes: ["NORMAL"],
+          season: null,
           dogCount: 1,
         },
       ],

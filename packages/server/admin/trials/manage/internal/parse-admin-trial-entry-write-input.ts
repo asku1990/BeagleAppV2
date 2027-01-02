@@ -3,6 +3,7 @@ import type {
   AdminTrialEntryWriteData,
 } from "@beagle/contracts";
 import type { AdminTrialEntryWriteDataDb } from "@beagle/db";
+import { hasWriteContainerShape } from "./has-trial-entry-write-shape";
 
 export type AdminTrialEntryWriteValidationReason =
   | "invalid_write_shape"
@@ -25,33 +26,10 @@ export type AdminTrialEntryWriteValidationReason =
 export type AdminTrialEntryWriteValidationIssue =
   AdminTrialEntryValidationIssue;
 
-const VALID_KOETYYPIT = new Set(["NORMAL", "KOKOKAUDENKOE", "PITKAKOE"]);
 const VALID_HUOMAUTUKSET = new Set(["LUOPUI", "SULJETTU", "KESKEYTETTY"]);
 const MAX_DB_INT = 2_147_483_647;
 const MIN_DB_INT = -2_147_483_648;
 const MAX_DECIMAL_6_2 = 9_999.99;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
-}
-
-function hasWriteContainerShape(input: unknown): boolean {
-  if (!isRecord(input)) return false;
-  if (!isRecord(input.entry)) return false;
-  if (!Array.isArray(input.eras) || !input.eras.every(isRecord)) return false;
-  if (
-    !Array.isArray(input.lisatiedotRows) ||
-    !input.lisatiedotRows.every(
-      (row) =>
-        isRecord(row) &&
-        Array.isArray(row.eraValues) &&
-        row.eraValues.every(isRecord),
-    )
-  ) {
-    return false;
-  }
-  return true;
-}
 
 function normalizeNullableText(
   value: string | null | undefined,
@@ -112,17 +90,16 @@ function failure(
 // Validates and normalizes the result shape shared by create and update writes.
 export function parseAdminTrialEntryWriteInput(
   input: AdminTrialEntryWriteData,
-  options: { mode: "create" | "update" },
+  options:
+    | { mode: "create" }
+    | { mode: "update"; preserveEraNumbers?: boolean },
 ):
   | { ok: true; data: AdminTrialEntryWriteDataDb }
   | { ok: false; issue: AdminTrialEntryWriteValidationIssue } {
   if (!hasWriteContainerShape(input)) {
     return failure("entry", "invalid_write_shape");
   }
-  if (
-    !VALID_KOETYYPIT.has(input.entry.koetyyppi) ||
-    (options.mode === "create" && input.entry.koetyyppi === "PITKAKOE")
-  ) {
+  if ("koetyyppi" in input.entry) {
     return failure("entry", "invalid_koetyyppi");
   }
   if (
@@ -156,22 +133,19 @@ export function parseAdminTrialEntryWriteInput(
     return failure("entry", "invalid_entry_number");
   }
 
-  if (input.eras.length === 0) {
+  const preserve = options.mode === "update" && options.preserveEraNumbers;
+  if (!preserve && input.eras.length === 0) {
     return failure("eras", "missing_eras");
   }
   const eraNumbers = input.eras.map((era) => era.era);
-  if (
-    eraNumbers.some(
-      (era) => !Number.isSafeInteger(era) || !Number.isFinite(era) || era < 1,
-    )
-  ) {
+  if (eraNumbers.some((era) => !isDbInteger(era) || (!preserve && era < 1))) {
     return failure("eras", "invalid_era_number");
   }
   if (new Set(eraNumbers).size !== eraNumbers.length) {
     return failure("eras", "duplicate_eras");
   }
   const sortedEras = [...eraNumbers].sort((left, right) => left - right);
-  if (sortedEras.some((era, index) => era !== index + 1)) {
+  if (!preserve && sortedEras.some((era, index) => era !== index + 1)) {
     return failure("eras", "non_continuous_eras");
   }
   for (const era of input.eras) {
@@ -199,7 +173,12 @@ export function parseAdminTrialEntryWriteInput(
       return failure("additional_info", "duplicate_lisatieto_key");
     }
     lisatietoKeys.add(key);
-    if (options.mode === "create" && !isNullableInteger(row.jarjestys)) {
+    if (
+      (options.mode === "create" && !isNullableInteger(row.jarjestys)) ||
+      row.eraValues.some(
+        (cell) => cell.metadata && !isNullableInteger(cell.metadata.jarjestys),
+      )
+    ) {
       return failure("additional_info", "invalid_lisatieto_order", undefined, {
         koodi,
         osa,
@@ -222,17 +201,21 @@ export function parseAdminTrialEntryWriteInput(
     }
   }
 
+  // The card editor trims changed text and passes historical text verbatim.
+  const text = (value: string | null | undefined) =>
+    options.mode === "update" && typeof value === "string"
+      ? value
+      : normalizeNullableText(value);
   return {
     ok: true,
     data: {
       entry: {
-        koemaasto: normalizeNullableText(input.entry.koemaasto),
-        koemuoto: normalizeNullableText(input.entry.koemuoto),
-        koetyyppi: input.entry.koetyyppi,
-        ke: normalizeNullableText(input.entry.ke),
-        lk: normalizeNullableText(input.entry.lk),
-        award: normalizeNullableText(input.entry.award),
-        rank: normalizeNullableText(input.entry.rank),
+        koemaasto: text(input.entry.koemaasto),
+        koemuoto: text(input.entry.koemuoto),
+        ke: text(input.entry.ke),
+        lk: text(input.entry.lk),
+        award: text(input.entry.award),
+        rank: text(input.entry.rank),
         points: normalizeNullableNumber(input.entry.points),
         koiriaLuokassa: normalizeNullableInteger(input.entry.koiriaLuokassa),
         hyvaksytytAjominuutit: normalizeNullableInteger(
@@ -252,24 +235,20 @@ export function parseAdminTrialEntryWriteInput(
         tappiopisteetYhteensa: normalizeNullableNumber(
           input.entry.tappiopisteetYhteensa,
         ),
-        judge: normalizeNullableText(input.entry.judge),
+        judge: text(input.entry.judge),
         huomautus: input.entry.huomautus ?? null,
-        huomautusTeksti: normalizeNullableText(input.entry.huomautusTeksti),
-        ylituomariNumeroSnapshot: normalizeNullableText(
-          input.entry.ylituomariNumeroSnapshot,
-        ),
-        ryhmatuomariNimi: normalizeNullableText(input.entry.ryhmatuomariNimi),
-        palkintotuomariNimi: normalizeNullableText(
-          input.entry.palkintotuomariNimi,
-        ),
-        omistajaSnapshot: normalizeNullableText(input.entry.omistajaSnapshot),
-        omistajanKotikuntaSnapshot: normalizeNullableText(
+        huomautusTeksti: text(input.entry.huomautusTeksti),
+        ylituomariNumeroSnapshot: text(input.entry.ylituomariNumeroSnapshot),
+        ryhmatuomariNimi: text(input.entry.ryhmatuomariNimi),
+        palkintotuomariNimi: text(input.entry.palkintotuomariNimi),
+        omistajaSnapshot: text(input.entry.omistajaSnapshot),
+        omistajanKotikuntaSnapshot: text(
           input.entry.omistajanKotikuntaSnapshot,
         ),
       },
       eras: input.eras.map((era) => ({
         era: era.era,
-        alkoi: normalizeNullableText(era.alkoi),
+        alkoi: text(era.alkoi),
         hakumin: normalizeNullableInteger(era.hakumin),
         ajomin: normalizeNullableInteger(era.ajomin),
         haku: normalizeNullableNumber(era.haku),
@@ -279,31 +258,35 @@ export function parseAdminTrialEntryWriteInput(
         alo: normalizeNullableNumber(era.alo),
         tja: normalizeNullableNumber(era.tja),
         pin: normalizeNullableNumber(era.pin),
-        huomautusTeksti: normalizeNullableText(era.huomautusTeksti),
+        huomautusTeksti: text(era.huomautusTeksti),
       })),
-      lisatiedotByEra: eraNumbers.map((era) => ({
-        era,
-        replaceKeys: input.lisatiedotRows.map((row) => ({
-          koodi: normalizeNullableText(row.koodi) ?? row.koodi,
-          osa: normalizeNullableText(row.osa) ?? "",
-        })),
-        items: input.lisatiedotRows.flatMap((row) => {
-          const arvo = normalizeNullableText(
-            row.eraValues.find((value) => value.era === era)?.arvo,
-          );
-          return arvo
-            ? [
-                {
-                  koodi: normalizeNullableText(row.koodi) ?? row.koodi,
-                  osa: normalizeNullableText(row.osa) ?? "",
-                  arvo,
-                  nimi: normalizeNullableText(row.nimi),
-                  jarjestys: normalizeNullableInteger(row.jarjestys),
-                },
-              ]
-            : [];
-        }),
-      })),
+      lisatiedotByEra: eraNumbers.map((era) => {
+        const replaceKeys = [];
+        const items = [];
+        for (const row of input.lisatiedotRows) {
+          const cell = row.eraValues.find((value) => value.era === era);
+          if (!cell) continue;
+          const key = {
+            koodi: normalizeNullableText(row.koodi) ?? row.koodi,
+            osa: normalizeNullableText(row.osa) ?? "",
+          };
+          replaceKeys.push(key);
+          const arvo = normalizeNullableText(cell.arvo);
+          if (arvo) {
+            const metadata =
+              options.mode === "update" ? cell.metadata : undefined;
+            items.push({
+              ...key,
+              arvo,
+              nimi: metadata ? metadata.nimi : normalizeNullableText(row.nimi),
+              jarjestys: metadata
+                ? metadata.jarjestys
+                : normalizeNullableInteger(row.jarjestys),
+            });
+          }
+        }
+        return { era, replaceKeys, items };
+      }),
     },
   };
 }

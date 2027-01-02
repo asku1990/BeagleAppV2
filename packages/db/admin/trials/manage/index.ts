@@ -1,9 +1,9 @@
+export { createAdminTrialWithEntryDb } from "./create-trial-with-entry";
 export { getAdminTrialEventDetailsDb } from "./get-trial-event-details";
 export { searchAdminTrialsDb } from "./search-trials";
 export {
-  createAdminTrialEventWriteDb,
+  findAdminTrialBySklIdDb,
   type CreateAdminTrialEventWriteRequestDb,
-  type CreateAdminTrialEventWriteResultDb,
 } from "./create-trial-event";
 export {
   createAdminTrialEntryWriteDb,

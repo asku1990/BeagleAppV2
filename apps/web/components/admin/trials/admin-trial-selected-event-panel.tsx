@@ -11,14 +11,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useI18n } from "@/hooks/i18n";
 import { formatDateForFinland } from "@/lib/admin/core/date";
 import { AdminMutationError } from "@/queries/admin/mutation-error";
-import {
-  useUpdateAdminTrialEntryMutation,
-  useUpdateAdminTrialEventMutation,
-} from "@/queries/admin/trials";
+import { useUpdateAdminTrialEventMutation } from "@/queries/admin/trials";
 import type {
   AdminTrialEventDetails,
   AdminTrialEventEntry,
-  UpdateAdminTrialEntryRequest,
 } from "@beagle/contracts";
 import { formatPoints, showDash } from "./internal/trial-ui";
 import { AdminTrialEntryActions } from "./admin-trial-entry-actions";
@@ -26,7 +22,6 @@ import {
   AdminTrialEventEditDialog,
   type UpdateAdminTrialEventPayload,
 } from "./admin-trial-event-edit-dialog";
-import { AdminTrialEntryEditDialog } from "./admin-trial-entry-edit-dialog";
 import { AdminTrialEventDeleteAction } from "./admin-trial-event-delete-action";
 
 type AdminTrialSelectedEventPanelProps = {
@@ -55,13 +50,7 @@ export function AdminTrialSelectedEventPanel({
   const { t } = useI18n();
   const [isEditOpen, setIsEditOpen] = React.useState(false);
   const [editError, setEditError] = React.useState<string | null>(null);
-  const [entryEditError, setEntryEditError] = React.useState<string | null>(
-    null,
-  );
-  const [editingEntry, setEditingEntry] =
-    React.useState<AdminTrialEventEntry | null>(null);
   const updateMutation = useUpdateAdminTrialEventMutation();
-  const updateEntryMutation = useUpdateAdminTrialEntryMutation();
   const selectedEntries = selectedEvent?.entries ?? EMPTY_ENTRIES;
 
   async function handleSaveEdit(
@@ -78,23 +67,6 @@ export function AdminTrialSelectedEventPanel({
       }
 
       setEditError(t("admin.trials.manage.eventModal.updateFailed"));
-      return false;
-    }
-  }
-
-  async function handleSaveEntryEdit(
-    payload: UpdateAdminTrialEntryRequest,
-  ): Promise<boolean> {
-    try {
-      setEntryEditError(null);
-      await updateEntryMutation.mutateAsync(payload);
-      return true;
-    } catch (error) {
-      if (error instanceof AdminMutationError) {
-        setEntryEditError(error.message);
-        return false;
-      }
-      setEntryEditError(t("admin.trials.manage.entryModal.updateFailed"));
       return false;
     }
   }
@@ -123,8 +95,15 @@ export function AdminTrialSelectedEventPanel({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-medium">
-                    {formatDateForFinland(selectedEvent.eventDate)} •{" "}
+                    {selectedEvent.trialTypes
+                      .map((type) =>
+                        t(`admin.trials.manage.resultEdit.${type}`),
+                      )
+                      .join(" / ")}{" "}
+                    • {formatDateForFinland(selectedEvent.eventDate)} •{" "}
                     {selectedEvent.eventPlace}
+                    {selectedEvent.season &&
+                      ` • ${selectedEvent.season.registrationNo}`}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {showDash(selectedEvent.eventName)} •{" "}
@@ -148,12 +127,15 @@ export function AdminTrialSelectedEventPanel({
                       : {showDash(selectedEvent.ylituomariNumero)}
                     </p>
                     <p>
-                      {t("admin.trials.manage.eventModal.fields.sklKoeId")}:{" "}
-                      {showDash(
-                        selectedEvent.sklKoeId === null
-                          ? null
-                          : String(selectedEvent.sklKoeId),
+                      {t(
+                        selectedEvent.season
+                          ? "admin.trials.manage.create.grant"
+                          : "admin.trials.manage.eventModal.fields.sklKoeId",
                       )}
+                      :{" "}
+                      {selectedEvent.season?.grantId ??
+                        selectedEvent.sklKoeId ??
+                        "–"}
                     </p>
                     <p>
                       {t("admin.trials.manage.eventModal.fields.kennelpiiri")}:{" "}
@@ -172,7 +154,9 @@ export function AdminTrialSelectedEventPanel({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {createEntryHref ? (
+                  {createEntryHref &&
+                  !selectedEvent.season &&
+                  selectedEvent.sklKoeId !== null ? (
                     <Button asChild>
                       <Link href={createEntryHref}>
                         {t("admin.trials.manage.resultCreate.action")}
@@ -200,16 +184,14 @@ export function AdminTrialSelectedEventPanel({
               </div>
             </div>
             <SelectedEventEntries
+              season={!!selectedEvent.season}
+              eventJudge={selectedEvent.ylituomari}
               trialEventId={selectedEvent.trialEventId}
               eventDate={selectedEvent.eventDate}
               eventPlace={selectedEvent.eventPlace}
               eventName={selectedEvent.eventName}
               entries={selectedEntries}
               onDeletedTrialEvent={onDeletedTrialEvent}
-              onEditEntry={(entry) => {
-                setEntryEditError(null);
-                setEditingEntry(entry);
-              }}
             />
             <AdminTrialEventEditDialog
               open={isEditOpen}
@@ -219,19 +201,6 @@ export function AdminTrialSelectedEventPanel({
               onClose={() => setIsEditOpen(false)}
               onSave={handleSaveEdit}
             />
-            {editingEntry ? (
-              <AdminTrialEntryEditDialog
-                open
-                trialEventId={selectedEvent.trialEventId}
-                eventDate={selectedEvent.eventDate}
-                eventPlace={selectedEvent.eventPlace}
-                entry={editingEntry}
-                isPending={updateEntryMutation.isPending}
-                errorText={entryEditError}
-                onClose={() => setEditingEntry(null)}
-                onSave={handleSaveEntryEdit}
-              />
-            ) : null}
           </>
         ) : (
           <Card>
@@ -246,21 +215,23 @@ export function AdminTrialSelectedEventPanel({
 }
 
 function SelectedEventEntries({
+  season,
+  eventJudge,
   trialEventId,
   eventDate,
   eventPlace,
   eventName,
   entries,
   onDeletedTrialEvent,
-  onEditEntry,
 }: {
   trialEventId: string;
   eventDate: string;
   eventPlace: string;
   eventName: string | null;
   entries: AdminTrialEventEntry[];
+  eventJudge: string | null;
+  season: boolean;
   onDeletedTrialEvent: (deletedTrialEventId: string) => void;
-  onEditEntry: (entry: AdminTrialEventEntry) => void;
 }) {
   const { t } = useI18n();
 
@@ -313,9 +284,12 @@ function SelectedEventEntries({
                 <td className="px-2 py-2">{formatPoints(entry.points)}</td>
                 <td className="px-2 py-2">{showDash(entry.award)}</td>
                 <td className="px-2 py-2">{showDash(entry.rank)}</td>
-                <td className="px-2 py-2">{showDash(entry.judge)}</td>
+                <td className="px-2 py-2">
+                  {showDash(entry.judge || eventJudge)}
+                </td>
                 <td className="px-2 py-2">
                   <AdminTrialEntryActions
+                    season={season}
                     trialEventId={trialEventId}
                     trialEntryId={entry.trialId}
                     dogName={entry.dogName}
@@ -323,7 +297,6 @@ function SelectedEventEntries({
                     eventDate={eventDate}
                     eventPlace={eventPlace}
                     eventName={eventName}
-                    onEditEntry={() => onEditEntry(entry)}
                     onDeletedTrialEvent={onDeletedTrialEvent}
                   />
                 </td>
@@ -364,9 +337,10 @@ function SelectedEventEntries({
               <span className="text-muted-foreground">
                 {t("admin.trials.manage.selected.columns.judge")}:
               </span>{" "}
-              {showDash(entry.judge)}
+              {showDash(entry.judge || eventJudge)}
             </p>
             <AdminTrialEntryActions
+              season={season}
               trialEventId={trialEventId}
               trialEntryId={entry.trialId}
               dogName={entry.dogName}
@@ -374,7 +348,6 @@ function SelectedEventEntries({
               eventDate={eventDate}
               eventPlace={eventPlace}
               eventName={eventName}
-              onEditEntry={() => onEditEntry(entry)}
               onDeletedTrialEvent={onDeletedTrialEvent}
             />
           </CardContent>

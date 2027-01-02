@@ -24,7 +24,6 @@ function baseInput() {
     entry: {
       koemaasto: null,
       koemuoto: "AJOK",
-      koetyyppi: "NORMAL" as const,
       ke: null,
       lk: null,
       award: null,
@@ -129,6 +128,29 @@ describe("updateAdminTrialEntry", () => {
     });
     expect(updateAdminTrialEntryWriteDbMock).not.toHaveBeenCalled();
   });
+
+  it.each([[], [2], [1, 3]].map((numbers) => ({ numbers })))(
+    "requires a database match when retaining incomplete eras $numbers",
+    async ({ numbers }) => {
+      const input = {
+        ...baseInput(),
+        preserveEraNumbers: true,
+        eras: numbers.map((era) => ({ ...baseInput().eras[0], era })),
+      };
+      updateAdminTrialEntryWriteDbMock.mockResolvedValueOnce({
+        status: "changed",
+      });
+      await expect(
+        updateAdminTrialEntry(input, adminUser),
+      ).resolves.toMatchObject({
+        status: 409,
+        body: { code: "TRIAL_ENTRY_CHANGED" },
+      });
+      expect(updateAdminTrialEntryWriteDbMock).toHaveBeenCalledWith(
+        expect.objectContaining({ preserveEraNumbers: true, eras: input.eras }),
+      );
+    },
+  );
 
   it("returns 400 when eras are missing", async () => {
     await expect(
@@ -383,7 +405,6 @@ describe("updateAdminTrialEntry", () => {
             replaceKeys: [
               { koodi: "10", osa: "" },
               { koodi: "25", osa: "a" },
-              { koodi: "27", osa: "c" },
               { koodi: "62", osa: "" },
               { koodi: "90", osa: "legacy" },
             ],
@@ -420,13 +441,7 @@ describe("updateAdminTrialEntry", () => {
           },
           {
             era: 2,
-            replaceKeys: [
-              { koodi: "10", osa: "" },
-              { koodi: "25", osa: "a" },
-              { koodi: "27", osa: "c" },
-              { koodi: "62", osa: "" },
-              { koodi: "90", osa: "legacy" },
-            ],
+            replaceKeys: [{ koodi: "27", osa: "c" }],
             items: [
               {
                 koodi: "27",
@@ -488,6 +503,25 @@ describe("updateAdminTrialEntry", () => {
       },
     });
     expect(updateAdminTrialEntryWriteDbMock).not.toHaveBeenCalled();
+  });
+
+  it("passes a historical era zero to the exact stored-number check", async () => {
+    const input = {
+      ...baseInput(),
+      eras: [{ ...baseInput().eras[0], era: 0 }],
+      preserveEraNumbers: true,
+    };
+    updateAdminTrialEntryWriteDbMock.mockResolvedValueOnce({
+      status: "updated",
+      trialEntryId: input.trialEntryId,
+      trialEventId: input.trialEventId,
+    });
+    await expect(
+      updateAdminTrialEntry(input, adminUser),
+    ).resolves.toMatchObject({ status: 200 });
+    expect(updateAdminTrialEntryWriteDbMock).toHaveBeenCalledWith(
+      expect.objectContaining({ eras: input.eras, preserveEraNumbers: true }),
+    );
   });
 
   it("rejects non-positive era numbers", async () => {
@@ -584,6 +618,18 @@ describe("updateAdminTrialEntry", () => {
     expect(updateAdminTrialEntryWriteDbMock).not.toHaveBeenCalled();
   });
 
+  it("reports a stored type mismatch as a conflict", async () => {
+    updateAdminTrialEntryWriteDbMock.mockResolvedValueOnce({
+      status: "changed",
+    });
+    await expect(
+      updateAdminTrialEntry(baseInput(), adminUser),
+    ).resolves.toMatchObject({
+      status: 409,
+      body: { code: "TRIAL_ENTRY_CHANGED" },
+    });
+  });
+
   it("returns 404 when db reports not_found", async () => {
     updateAdminTrialEntryWriteDbMock.mockResolvedValue({ status: "not_found" });
 
@@ -617,7 +663,7 @@ describe("updateAdminTrialEntry", () => {
     });
   });
 
-  it("returns success when db update succeeds and normalizes write input", async () => {
+  it("normalizes keys and preserves submitted entry and era text", async () => {
     updateAdminTrialEntryWriteDbMock.mockResolvedValue({
       status: "updated",
       trialEventId: "event-1",
@@ -682,23 +728,23 @@ describe("updateAdminTrialEntry", () => {
       trialEventId: "event-1",
       trialEntryId: "entry-1",
       entry: expect.objectContaining({
-        koemaasto: "Forest",
-        koemuoto: null,
+        koemaasto: " Forest ",
+        koemuoto: " ",
         points: 80.5,
         koiriaLuokassa: 2,
         haku: 12.5,
         huomautus: "LUOPUI",
-        huomautusTeksti: null,
-        judge: "Judge",
+        huomautusTeksti: " ",
+        judge: " Judge ",
       }),
       eras: [
         expect.objectContaining({
           era: 1,
-          alkoi: "10:00",
+          alkoi: " 10:00 ",
           hakumin: 15,
           ajomin: 30,
           haku: 5.5,
-          huomautusTeksti: "Note",
+          huomautusTeksti: " Note ",
         }),
       ],
       lisatiedotByEra: [

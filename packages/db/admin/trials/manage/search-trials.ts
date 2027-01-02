@@ -78,7 +78,10 @@ function buildTextWhere(query: string): Prisma.TrialEventWhereInput {
   }
 
   const parsedSklKoeId = Number(query);
-  const hasSklKoeId = Number.isInteger(parsedSklKoeId) && parsedSklKoeId >= 0;
+  const hasSklKoeId =
+    Number.isInteger(parsedSklKoeId) &&
+    parsedSklKoeId >= 0 &&
+    parsedSklKoeId <= 2_147_483_647;
   const entryTextWhere: Prisma.TrialEntryListRelationFilter = {
     some: {
       OR: [
@@ -118,7 +121,9 @@ function buildTextWhere(query: string): Prisma.TrialEventWhereInput {
 
   return {
     OR: [
-      ...(hasSklKoeId ? [{ sklKoeId: parsedSklKoeId }] : []),
+      ...(hasSklKoeId
+        ? [{ sklKoeId: parsedSklKoeId }, { kokoKaudenKoeSklId: parsedSklKoeId }]
+        : []),
       { koekunta: { contains: query, mode: "insensitive" } },
       { jarjestaja: { contains: query, mode: "insensitive" } },
       { ylituomariNimi: { contains: query, mode: "insensitive" } },
@@ -173,6 +178,12 @@ export async function searchAdminTrialsDb(
     select: {
       id: true,
       sklKoeId: true,
+      kokoKaudenKoeSklId: true,
+      kokoKaudenKoeAvain: true,
+      entries: {
+        distinct: ["koetyyppi"],
+        select: { koetyyppi: true, rekisterinumeroSnapshot: true },
+      },
       koepaiva: true,
       koekunta: true,
       jarjestaja: true,
@@ -191,6 +202,12 @@ export async function searchAdminTrialsDb(
 
   const items: AdminTrialEventSummaryDb[] = rows.map((row) => ({
     trialEventId: row.id,
+    kokoKaudenKoeAvain: row.kokoKaudenKoeAvain,
+    kokoKaudenKoeSklId: row.kokoKaudenKoeSklId,
+    entries: row.entries.map((entry) => ({
+      koetyyppi: entry.koetyyppi,
+      registrationNo: entry.rekisterinumeroSnapshot,
+    })),
     eventDate: row.koepaiva,
     eventPlace: row.koekunta,
     eventName: row.jarjestaja,

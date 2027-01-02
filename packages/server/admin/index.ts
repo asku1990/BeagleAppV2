@@ -22,7 +22,7 @@ export { deleteAdminDogDisease } from "./dogs";
 export { createAdminDogKennel, listAdminDogKennels } from "./dogs";
 export { listAdminTrialEvents } from "./trials";
 export { getAdminTrialEvent } from "./trials";
-export { createAdminTrialEvent } from "./trials";
+export { prepareAdminTrial, createAdminTrialWithEntry } from "./trials";
 export { createAdminTrialEntry } from "./trials";
 export { deleteAdminTrialEvent } from "./trials";
 export { deleteAdminTrialEntry } from "./trials";

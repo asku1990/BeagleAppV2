@@ -38,10 +38,22 @@ pass-cli run --env-file "$AJOK_TEST_ENV_FILE" -- pnpm --filter @beagle/server te
 
 ## 2. Adapt [admin trial management](../features/admin-trial-management.md)
 
-The current form saves an empty event before asking for the dog. A season-long
-event needs its dog at the first commit.
+The two-step form now saves an event with its first result. Keep the
+creation change on the feature branch until the search, edit and delete
+changes below are complete and tested together.
 
-- **Create:** Offer “Koko kauden koe” on `/admin/trials/new`. Keep event fields
+- **Trial type:** Choose “Normaali” or “Koko kauden koe” once, when creating
+  the event. Remove the type selector from result creation and editing when
+  the combined creation flow ships. The server assigns `NORMAL` to results
+  added to ordinary events and `KOKOKAUDENKOE` to the single result created
+  with a season-long event. Never use a result form field to decide the type.
+  Edits preserve the stored type, including historical `PITKAKOE` entries.
+- **Incomplete historical eras:** Allow edits when an existing result has no
+  eras or gaps in its era numbers. Warn the administrator and preserve the
+  stored numbering without inserting missing eras or renumbering existing ones.
+  New results still require consecutive eras starting at 1.
+- **Create:** Both ordinary and season-long events require the first result
+  at creation. Offer “Koko kauden koe” on `/admin/trials/new`. Keep event fields
   in the form while entering the result. Reuse the result editor and have the
   server resolve the rule window from the date for display and again on save.
   Submit both parts through one authorized Server Action. Reject duplicate
@@ -50,7 +62,8 @@ event needs its dog at the first commit.
   whether the event uses the new key in list and detail contracts. Show each
   performance separately and keep navigation keyed by `trialEventId`. A null
   `sklKoeId` alone also occurs in legacy data.
-- **Edit:** Hide “add another dog” and reject it on the server. Prevent ordinary
+- **Edit:** Lock the date and SKL ID for every saved event, even when empty.
+  For keyed events hide “add another dog” and reject it on the server. Prevent ordinary
   create/edit paths from switching into or out of `KOKOKAUDENKOE`. For keyed
   events, keep registration, date, and grant ID read-only until a correction
   workflow is defined. Allow other edits without copying the grant into `sklKoeId`.
@@ -60,6 +73,12 @@ event needs its dog at the first commit.
 
 ## 3. Verify before enabling writes
 
+- **Admin type:** Verify both creation paths without a result type selector.
+  A forged result request cannot override the event type. Editing a historical
+  result must preserve its type even when the form omits it.
+- **Historical eras:** Correct a score on a result with no eras and another
+  with only era 2. Verify that neither edit changes the era numbers or related
+  lisätiedot. Reject the same incomplete sequences on creation.
 - **PostgreSQL:** Test concurrent submissions, a manual result followed by an
   API update, conflicting grant IDs, and rollback on a failed child write.
   Check that an empty keyed event and a second dog both fail at commit.

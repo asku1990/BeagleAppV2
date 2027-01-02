@@ -31,6 +31,8 @@ export type AdminTrialEventSummary = {
   kennelpiiri: string | null;
   kennelpiirinro: string | null;
   sklKoeId: number | null;
+  trialTypes: ("NORMAL" | "PITKAKOE" | "KOKOKAUDENKOE")[];
+  season: { grantId: number | null; registrationNo: string | null } | null;
   dogCount: number;
 };
 

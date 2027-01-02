@@ -1,4 +1,5 @@
 import { getAdminTrialEventDetailsDb } from "@beagle/db";
+import { mapEventIdentity } from "./internal/map-event-identity";
 import type {
   AdminTrialEventDetailsRequest,
   AdminTrialEventDetailsResponse,
@@ -85,6 +86,7 @@ export async function getAdminTrialEvent(
             kennelpiiri: result.kennelpiiri,
             kennelpiirinro: result.kennelpiirinro,
             sklKoeId: result.sklKoeId,
+            ...mapEventIdentity(result),
             dogCount: result.entries.length,
             entries: result.entries,
           },

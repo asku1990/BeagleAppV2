@@ -19,16 +19,17 @@ const event: AdminTrialEventDetails = {
   kennelpiiri: null,
   kennelpiirinro: null,
   sklKoeId: 456,
+  trialTypes: ["NORMAL"],
+  season: null,
   dogCount: 0,
   entries: [],
 };
 
 describe("manual trial entry create model", () => {
-  it("starts clean with event judge defaults, NORMAL and one era", () => {
+  it("starts clean with event judge defaults and one era", () => {
     const draft = createAdminTrialEntryCreateDraft(event);
     expect(draft.registrationNo).toBe("");
     expect(draft.entry).toMatchObject({
-      koetyyppi: "NORMAL",
       judge: "Judge",
       ylituomariNumeroSnapshot: "123",
     });
@@ -39,6 +40,7 @@ describe("manual trial entry create model", () => {
     const draft = createAdminTrialEntryCreateDraft(event);
     draft.registrationNo = " FI 12345/21 ";
     const result = toCreateAdminTrialEntryRequest(event.trialEventId, draft);
+    if (result.ok) expect(result.request).not.toHaveProperty("entry.koetyyppi");
     expect(result).toMatchObject({
       ok: true,
       request: {
@@ -61,6 +63,7 @@ describe("manual trial entry create model", () => {
     expect(toCreateAdminTrialEntryRequest("event-1", draft)).toEqual({
       ok: false,
       section: "entry",
+      field: "points",
     });
   });
 
@@ -74,6 +77,7 @@ describe("manual trial entry create model", () => {
       expect(toCreateAdminTrialEntryRequest("event-1", draft)).toEqual({
         ok: false,
         section: "entry",
+        field,
       });
     },
   );
@@ -88,6 +92,8 @@ describe("manual trial entry create model", () => {
       expect(toCreateAdminTrialEntryRequest("event-1", draft)).toEqual({
         ok: false,
         section: "eras",
+        field,
+        era: 1,
       });
     },
   );
@@ -115,7 +121,7 @@ describe("manual trial entry create model", () => {
         ],
       },
     });
-    if (result.ok) {
+    if (result.ok && "lisatiedotRows" in result.request) {
       expect(result.request.lisatiedotRows).toHaveLength(1);
       expect(Number.isInteger(result.request.lisatiedotRows[0].jarjestys)).toBe(
         true,

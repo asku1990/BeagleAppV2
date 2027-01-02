@@ -7,7 +7,7 @@ export const fiAdminTrialsManageMessages = {
     "Hae ja selaa tapahtumia sekä niiden koirarivejä read-only-näkymässä.",
   "admin.trials.manage.countSuffix": "tulosta",
   "admin.trials.manage.filters.placeholder":
-    "Hae tapahtumaa, koiraa tai rekisterinumeroa paikalla, järjestäjällä, tuomarilla tai SKL-koeavaimella",
+    "Hae paikalla, järjestäjällä, tuomarilla, koiralla, rekisterinumerolla tai SKL- tai myöntötunnuksella",
   "admin.trials.manage.filters.aria": "Hae ajokoetapahtumia",
   "admin.trials.manage.filters.sort.label": "Lajittelu",
   "admin.trials.manage.filters.sort.dateDesc": "Uusin ensin",
@@ -47,15 +47,39 @@ export const fiAdminTrialsManageMessages = {
   "admin.trials.manage.workspace.retry": "Yritä uudelleen",
   "admin.trials.manage.create.action": "Luo tapahtuma",
   "admin.trials.manage.create.title": "Luo ajokoetapahtuma",
-  "admin.trials.manage.create.description":
-    "Tallenna tapahtuman perustiedot. Koirakohtaiset tulokset lisätään myöhemmin.",
-  "admin.trials.manage.create.save": "Luo tapahtuma",
-  "admin.trials.manage.create.saving": "Luodaan...",
+  "admin.trials.manage.create.description": "1/2 Kokeen tiedot",
+  "admin.trials.manage.create.type": "Koetyyppi",
+  "admin.trials.manage.create.normalHelp":
+    "Voit lisätä samaan kokeeseen useita koiria.",
+  "admin.trials.manage.create.seasonHelp":
+    "Kirjaa yksi koira ja sen suorituspäivä. Samaa myöntötunnusta voi käyttää uudelleen.",
+  "admin.trials.manage.create.grant": "SKL-myöntötunnus",
+  "admin.trials.manage.create.performanceDate": "Suorituspäivä",
+  "admin.trials.manage.create.next": "Jatka tulokseen",
+  "admin.trials.manage.create.open": "Avaa olemassa oleva koe",
+  "admin.trials.manage.create.first": "2/2 Ensimmäinen tulos",
+  "admin.trials.manage.create.back": "Muokkaa kokeen tietoja",
+  "admin.trials.manage.create.save": "Tallenna koe ja tulos",
+  "admin.trials.manage.create.another": "Tallenna ja lisää seuraava koira",
+  "admin.trials.manage.create.saving": "Tarkistetaan…",
+  "admin.trials.manage.create.seasonConflict":
+    "Koiralle on jo kirjattu koko kauden suoritus tälle päivälle.",
+  "admin.trials.manage.create.rulesChanged":
+    "Sääntökausi vaihtui. Tarkista kokeen tiedot ja tulos ennen tallennusta.",
+  "admin.trials.manage.create.switch": "Vaihda sääntökautta?",
+  "admin.trials.manage.create.switchCurrent":
+    "Uudella kaudella tie- ja estetyöskentely, metsästysinto ja kaudelta puuttuvat lisätiedot (kuten 25 ja 27 b–c) poistuvat luonnoksesta. Muut arvot säilyvät.",
+  "admin.trials.manage.create.switchLegacy":
+    "Vanhemman sääntökauden kentät tulevat näkyviin. Syötetyt arvot säilyvät. Tarkista lisätiedot.",
   "admin.trials.manage.create.cancel": "Peruuta",
   "admin.trials.manage.create.error": "Tapahtuman luominen epäonnistui.",
   "admin.trials.manage.create.conflict":
     "Annettu SKL koe ID kuuluu jo toiselle tapahtumalle.",
-  "admin.trials.manage.resultCreate.action": "Lisää tulos",
+  "admin.trials.manage.resultCreate.action": "Lisää koira",
+  "admin.trials.manage.resultCreate.seasonFull":
+    "Koko kauden kokeeseen voi kirjata vain yhden koiran. Luo uusi koe seuraavaa suoritusta varten.",
+  "admin.trials.manage.selected.actions.delete.season":
+    "Koiran tulos ja sen koetapahtuma poistetaan pysyvästi. Muut saman myöntötunnuksen suoritukset säilyvät.",
   "admin.trials.manage.resultCreate.title": "Lisää koetulos",
   "admin.trials.manage.resultCreate.loading": "Ladataan tapahtumaa...",
   "admin.trials.manage.resultCreate.loadError":
@@ -112,6 +136,10 @@ export const fiAdminTrialsManageMessages = {
   "admin.trials.manage.resultCreate.error.entry":
     "Tarkista tuloksen perustiedot.",
   "admin.trials.manage.resultCreate.error.eras": "Tarkista erien tiedot.",
+  "admin.trials.manage.resultCreate.validation.integer":
+    "Syötä lisätietoon kokonaisluku",
+  "admin.trials.manage.resultCreate.validation.decimal":
+    "Syötä lisätietoon numero",
   "admin.trials.manage.resultCreate.error.additionalInfo":
     "Tarkista lisätietojen arvot.",
   "admin.trials.manage.resultCreate.error.additionalInfoOrder":
@@ -162,14 +190,20 @@ export const fiAdminTrialsManageMessages = {
   "admin.trials.manage.selected.actions.openPdf": "Avaa pöytäkirja",
   "admin.trials.manage.selected.actions.more": "Lisää toimintoja",
   "admin.trials.manage.selected.actions.editEvent": "Muokkaa tapahtumaa",
-  "admin.trials.manage.selected.actions.editEntry": "Muokkaa riviä",
-  "admin.trials.manage.entryModal.header.title": "Muokattava koerivi",
-  "admin.trials.manage.entryModal.header.dog": "Koira",
-  "admin.trials.manage.entryModal.header.registration": "Rekisterinumero",
-  "admin.trials.manage.entryModal.header.entryId": "Rivitunniste",
-  "admin.trials.manage.entryModal.header.event": "Tapahtuma",
-  "admin.trials.manage.entryModal.updateFailed":
-    "Koerivin päivitys epäonnistui.",
+  "admin.trials.manage.resultEdit.title": "Muokkaa tulosta",
+  "admin.trials.manage.resultEdit.missing":
+    "Tulosta ei löytynyt tästä kokeesta.",
+  "admin.trials.manage.resultEdit.changed":
+    "Tulos tai sen erät ovat muuttuneet. Lataa tiedot uudelleen ennen tallennusta.",
+  "admin.trials.manage.resultEdit.incomplete":
+    "Erätiedot ovat puutteelliset. Voit korjata tulosta ja tallennettuja eriä. Erien määrä ja numerointi säilyvät.",
+  "admin.trials.manage.resultEdit.removeEra":
+    "Poistetaanko viimeinen erä ja kaikki sen lisätiedot?",
+  "admin.trials.manage.resultEdit.NORMAL": "Normaali koe",
+  "admin.trials.manage.resultEdit.KOKOKAUDENKOE": "Koko kauden koe",
+  "admin.trials.manage.resultEdit.PITKAKOE": "Pitkä koe",
+  "admin.trials.manage.resultEdit.updateFailed":
+    "Koetuloksen päivitys epäonnistui.",
   "admin.trials.manage.selected.actions.delete": "Poista tulos",
   "admin.trials.manage.selected.actions.delete.confirmTitle":
     "Poistetaanko tämä koetulos?",
@@ -190,13 +224,13 @@ export const fiAdminTrialsManageMessages = {
   "admin.trials.manage.eventModal.fields.jarjestaja": "Järjestäjä",
   "admin.trials.manage.eventModal.fields.ylituomari": "Ylituomari",
   "admin.trials.manage.eventModal.fields.ylituomariHelp":
-    "Tallennus päivittää ylituomarin kaikille tapahtuman koirariveille. Yksittäisen koiran poikkeavan tuomarin voi muuttaa koerivin tiedoista.",
+    "Jos muutat ylituomarin nimeä tai numeroa, molemmat tiedot päivittyvät kaikille kokeen koirille. Koirakohtaisen poikkeuksen voi kirjata tulosta muokkaamalla.",
   "admin.trials.manage.eventModal.fields.ylituomariNumero":
     "Ylituomarin numero",
   "admin.trials.manage.eventModal.fields.ytKertomus": "YT kertomus",
   "admin.trials.manage.eventModal.fields.kennelpiiri": "Kennelpiiri",
   "admin.trials.manage.eventModal.fields.kennelpiirinro": "Kennelpiirin numero",
-  "admin.trials.manage.eventModal.fields.sklKoeId": "SKL koe ID",
+  "admin.trials.manage.eventModal.fields.sklKoeId": "SKL-tunnus",
   "admin.trials.manage.eventModal.validation.invalidDate":
     "Anna kelvollinen päivämäärä.",
   "admin.trials.manage.eventModal.validation.requiredPlace":
@@ -235,7 +269,7 @@ export const svAdminTrialsManageMessages = {
     "Sök och bläddra evenemang och deras hundrader i en read-only-vy.",
   "admin.trials.manage.countSuffix": "resultat",
   "admin.trials.manage.filters.placeholder":
-    "Sök evenemang, hund eller registreringsnummer via plats, arrangör, domare eller SKL-provnyckel",
+    "Sök på plats, arrangör, domare, hund, registreringsnummer, SKL-ID eller tillståndsnummer",
   "admin.trials.manage.filters.aria": "Sök jaktprovsevenemang",
   "admin.trials.manage.filters.sort.label": "Sortering",
   "admin.trials.manage.filters.sort.dateDesc": "Nyaste först",
@@ -276,15 +310,39 @@ export const svAdminTrialsManageMessages = {
   "admin.trials.manage.workspace.retry": "Försök igen",
   "admin.trials.manage.create.action": "Skapa evenemang",
   "admin.trials.manage.create.title": "Skapa jaktprovsevenemang",
-  "admin.trials.manage.create.description":
-    "Spara evenemangets grunduppgifter. Hundspecifika resultat läggs till senare.",
-  "admin.trials.manage.create.save": "Skapa evenemang",
-  "admin.trials.manage.create.saving": "Skapar...",
+  "admin.trials.manage.create.description": "1/2 Provuppgifter",
+  "admin.trials.manage.create.type": "Provtyp",
+  "admin.trials.manage.create.normalHelp":
+    "Du kan lägga till flera hundar i samma prov.",
+  "admin.trials.manage.create.seasonHelp":
+    "Ange en hund och dess prestationsdatum. Samma tillståndsnummer kan användas flera gånger.",
+  "admin.trials.manage.create.grant": "SKL-tillståndsnummer",
+  "admin.trials.manage.create.performanceDate": "Prestationsdatum",
+  "admin.trials.manage.create.next": "Fortsätt till resultatet",
+  "admin.trials.manage.create.open": "Öppna befintligt prov",
+  "admin.trials.manage.create.first": "2/2 Första resultatet",
+  "admin.trials.manage.create.back": "Redigera provuppgifter",
+  "admin.trials.manage.create.save": "Spara prov och resultat",
+  "admin.trials.manage.create.another": "Spara och lägg till nästa hund",
+  "admin.trials.manage.create.saving": "Kontrollerar…",
+  "admin.trials.manage.create.seasonConflict":
+    "Hunden har redan ett säsongsprov det här datumet.",
+  "admin.trials.manage.create.rulesChanged":
+    "Regelperioden har ändrats. Kontrollera provet och resultatet innan du sparar.",
+  "admin.trials.manage.create.switch": "Byt regelperiod?",
+  "admin.trials.manage.create.switchCurrent":
+    "Väg- och hinderarbete, jaktlust och tilläggsuppgifter som saknas i den nya perioden (t.ex. 25 och 27 b–c) tas bort ur utkastet. Övriga värden bevaras.",
+  "admin.trials.manage.create.switchLegacy":
+    "Fälten för den äldre perioden visas. Inmatade värden bevaras. Kontrollera tilläggsuppgifterna.",
   "admin.trials.manage.create.cancel": "Avbryt",
   "admin.trials.manage.create.error": "Det gick inte att skapa evenemanget.",
   "admin.trials.manage.create.conflict":
     "Det angivna SKL prov-ID:t används redan av ett annat evenemang.",
-  "admin.trials.manage.resultCreate.action": "Lägg till resultat",
+  "admin.trials.manage.resultCreate.action": "Lägg till hund",
+  "admin.trials.manage.resultCreate.seasonFull":
+    "Ett säsongsprov kan bara ha en hund. Skapa ett nytt prov för nästa prestation.",
+  "admin.trials.manage.selected.actions.delete.season":
+    "Hundens resultat och provet raderas permanent. Övriga prestationer med samma tillståndsnummer bevaras.",
   "admin.trials.manage.resultCreate.title": "Lägg till provresultat",
   "admin.trials.manage.resultCreate.loading": "Laddar evenemanget...",
   "admin.trials.manage.resultCreate.loadError":
@@ -343,6 +401,10 @@ export const svAdminTrialsManageMessages = {
     "Kontrollera resultatets grunduppgifter.",
   "admin.trials.manage.resultCreate.error.eras":
     "Kontrollera omgångarnas uppgifter.",
+  "admin.trials.manage.resultCreate.validation.integer":
+    "Ange ett heltal i tilläggsuppgiften",
+  "admin.trials.manage.resultCreate.validation.decimal":
+    "Ange ett tal i tilläggsuppgiften",
   "admin.trials.manage.resultCreate.error.additionalInfo":
     "Kontrollera tilläggsuppgifternas värden.",
   "admin.trials.manage.resultCreate.error.additionalInfoOrder":
@@ -392,13 +454,19 @@ export const svAdminTrialsManageMessages = {
   "admin.trials.manage.selected.actions.openPdf": "Öppna protokoll",
   "admin.trials.manage.selected.actions.more": "Fler åtgärder",
   "admin.trials.manage.selected.actions.editEvent": "Redigera evenemang",
-  "admin.trials.manage.selected.actions.editEntry": "Redigera rad",
-  "admin.trials.manage.entryModal.header.title": "Redigerad provrad",
-  "admin.trials.manage.entryModal.header.dog": "Hund",
-  "admin.trials.manage.entryModal.header.registration": "Registrering",
-  "admin.trials.manage.entryModal.header.entryId": "Rad-ID",
-  "admin.trials.manage.entryModal.header.event": "Evenemang",
-  "admin.trials.manage.entryModal.updateFailed":
+  "admin.trials.manage.resultEdit.title": "Redigera resultat",
+  "admin.trials.manage.resultEdit.missing":
+    "Resultatet hittades inte i det här provet.",
+  "admin.trials.manage.resultEdit.changed":
+    "Resultatet eller dess omgångar har ändrats. Ladda om uppgifterna innan du sparar.",
+  "admin.trials.manage.resultEdit.incomplete":
+    "Uppgifter om omgångar saknas. Du kan korrigera resultatet och sparade omgångar. Antalet och numreringen bevaras.",
+  "admin.trials.manage.resultEdit.removeEra":
+    "Ta bort den sista omgången och alla dess tilläggsuppgifter?",
+  "admin.trials.manage.resultEdit.NORMAL": "Normalt prov",
+  "admin.trials.manage.resultEdit.KOKOKAUDENKOE": "Prov för hela säsongen",
+  "admin.trials.manage.resultEdit.PITKAKOE": "Långt prov",
+  "admin.trials.manage.resultEdit.updateFailed":
     "Det gick inte att uppdatera provraden.",
   "admin.trials.manage.selected.actions.delete": "Ta bort resultat",
   "admin.trials.manage.selected.actions.delete.confirmTitle":
@@ -420,7 +488,7 @@ export const svAdminTrialsManageMessages = {
   "admin.trials.manage.eventModal.fields.jarjestaja": "Arrangör",
   "admin.trials.manage.eventModal.fields.ylituomari": "Överdomare",
   "admin.trials.manage.eventModal.fields.ylituomariHelp":
-    "När du sparar uppdateras överdomaren för alla hundrader i evenemanget. En avvikande domare för en enskild hund kan ändras i provradens uppgifter.",
+    "Om du ändrar överdomarens namn eller nummer uppdateras båda uppgifterna för alla hundar i provet. Du kan ange en annan domare för en enskild hund genom att redigera resultatet.",
   "admin.trials.manage.eventModal.fields.ylituomariNumero": "Överdomarnummer",
   "admin.trials.manage.eventModal.fields.ytKertomus": "ÖD berättelse",
   "admin.trials.manage.eventModal.fields.kennelpiiri": "Kenneldistrikt",

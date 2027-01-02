@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { getAdminTrialEntryEditHref } from "@/lib/admin/trials";
 import { AdminRowActionsMenu } from "@/components/admin";
 import { Button } from "@/components/ui/button";
 import { FileText } from "lucide-react";
@@ -10,6 +12,7 @@ import { getTrialPdfPageHref } from "@/lib/public/beagle/trials";
 import { useDeleteAdminTrialEntryMutation } from "@/queries/admin/trials";
 
 type AdminTrialEntryActionsProps = {
+  season?: boolean;
   trialEventId: string;
   trialEntryId: string;
   dogName: string;
@@ -17,11 +20,11 @@ type AdminTrialEntryActionsProps = {
   eventDate: string;
   eventPlace: string;
   eventName: string | null;
-  onEditEntry: () => void;
   onDeletedTrialEvent: (deletedTrialEventId: string) => void;
 };
 
 export function AdminTrialEntryActions({
+  season = false,
   trialEventId,
   trialEntryId,
   dogName,
@@ -29,10 +32,10 @@ export function AdminTrialEntryActions({
   eventDate,
   eventPlace,
   eventName,
-  onEditEntry,
   onDeletedTrialEvent,
 }: AdminTrialEntryActionsProps) {
   const { t } = useI18n();
+  const router = useRouter();
   const deleteMutation = useDeleteAdminTrialEntryMutation();
 
   async function handleDelete() {
@@ -43,7 +46,7 @@ export function AdminTrialEntryActions({
     const eventNameLabel = eventName?.trim() || null;
     const confirmed = window.confirm(
       `${t("admin.trials.manage.selected.actions.delete.confirmTitle")}\n\n` +
-        `${t("admin.trials.manage.selected.actions.delete.confirmBody")}\n\n` +
+        `${t(season ? "admin.trials.manage.selected.actions.delete.season" : "admin.trials.manage.selected.actions.delete.confirmBody")}\n\n` +
         `${t("admin.trials.manage.selected.actions.delete.confirmDog")}: ${resolvedDogName}\n` +
         `${t("admin.trials.manage.selected.actions.delete.confirmRegistration")}: ${resolvedRegistrationNo}\n` +
         `${t("admin.trials.manage.selected.actions.delete.confirmEvent")}: ${eventDateLabel} • ${eventPlaceLabel}${eventNameLabel ? ` • ${eventNameLabel}` : ""}`,
@@ -88,8 +91,11 @@ export function AdminTrialEntryActions({
         actions={[
           {
             id: "edit-trial-entry",
-            label: t("admin.trials.manage.selected.actions.editEntry"),
-            onSelect: onEditEntry,
+            label: t("admin.trials.manage.resultEdit.title"),
+            onSelect: () =>
+              router.push(
+                getAdminTrialEntryEditHref(trialEventId, trialEntryId),
+              ),
             disabled: deleteMutation.isPending,
           },
           {

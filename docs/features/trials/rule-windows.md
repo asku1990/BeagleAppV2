@@ -115,18 +115,22 @@ The verified rows, in registry order, are:
 - codes `40`–`42`
 - codes `50`–`62`
 
-Parts `25:b`, `25:c`, `27:b`, and `27:c` are not included. The retained `a`
-rows are displayed without a part suffix.
+Creation omits `25:b`, `25:c`, `27:b`, and `27:c`. A single current-rule
+`a` row is displayed without a suffix. When editing a result with other
+stored parts, show all parts explicitly (for example `25:a` and `25:b`).
 
 Input kinds are:
 
-| Input kind | Codes and parts                                                           |
-| ---------- | ------------------------------------------------------------------------- |
-| Marker     | `10`, `11`, `13`–`16`                                                     |
-| Integer    | `12`, `17`–`20`, `27:a`, `36`, `58`                                       |
-| Decimal    | `21`–`24`, `25:a`, `26`, `30`–`35`, `37`, `40`–`42`, `50`–`57`, `59`–`62` |
-| Text       | None currently configured                                                 |
-| Tri-state  | None currently configured                                                 |
+| Input kind | Codes and parts                                                                 |
+| ---------- | ------------------------------------------------------------------------------- |
+| Marker     | `10`, `11`, `13`–`16`                                                           |
+| Integer    | `12`, `19`, `27:a`, `58`                                                        |
+| Decimal    | `17`, `18`, `20`–`24`, `25:a`, `26`, `30`–`37`, `40`–`42`, `50`–`57`, `59`–`62` |
+| Text       | None currently configured                                                       |
+| Tri-state  | None currently configured                                                       |
+
+Codes `17`, `18`, `20`, and `36` accept decimal values in all rule windows
+so administrators can re-enter existing results with a comma or a point.
 
 The UI groups rows as Olosuhteet, Haku, Haukku, Metsästysinto, Ajo, and Muut
 ominaisuudet. Rows use the registry's `sortOrder` within those groups.

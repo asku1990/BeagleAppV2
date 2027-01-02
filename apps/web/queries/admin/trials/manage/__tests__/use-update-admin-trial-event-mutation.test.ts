@@ -112,7 +112,7 @@ describe("useUpdateAdminTrialEventMutation", () => {
 
     await options.onSuccess();
 
-    expect(invalidateQueriesMock).toHaveBeenCalledTimes(3);
+    expect(invalidateQueriesMock).toHaveBeenCalledTimes(5);
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: adminTrialEventsQueryKeyRoot,
     });

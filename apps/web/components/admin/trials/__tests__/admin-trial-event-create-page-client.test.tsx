@@ -1,203 +1,82 @@
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AdminMutationError } from "@/queries/admin/mutation-error";
-import { submitAdminTrialEventCreation } from "@/lib/admin/trials";
+import { describe, expect, it, vi } from "vitest";
+import { prepareFirstResult } from "@/lib/admin/trials";
 import { AdminTrialEventCreatePageClient } from "../admin-trial-event-create-page-client";
+import { ResultCreateForm } from "../admin-trial-entry-create-page-client";
+import { AdminTrialEventFormFields } from "../admin-trial-event-form-fields";
+import { createEmptyTrialEventDraft } from "../admin-trial-event-edit-dialog-helpers";
 
-const { formDraftRef, mutationState, mutateAsyncMock, replaceMock } =
-  vi.hoisted(() => ({
-    formDraftRef: {
-      current: null as { eventDate: string } | null,
-    },
-    mutationState: { isPending: false },
-    mutateAsyncMock: vi.fn(),
-    replaceMock: vi.fn(),
-  }));
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: replaceMock }),
-}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }) }));
 vi.mock("@/hooks/i18n", () => ({
   useI18n: () => ({ t: (key: string) => key }),
 }));
+vi.mock("@/components/ui/sonner", () => ({ toast: { success: vi.fn() } }));
+vi.mock("@/app/actions/admin/trials/manage", () => ({
+  prepareAdminTrialAction: vi.fn(),
+}));
 vi.mock("@/queries/admin/trials", () => ({
-  useCreateAdminTrialEventMutation: () => ({
-    mutateAsync: mutateAsyncMock,
-    isPending: mutationState.isPending,
-  }),
-}));
-vi.mock("../admin-trial-event-form-fields", () => ({
-  AdminTrialEventFormFields: (props: { draft: { eventDate: string } }) => {
-    formDraftRef.current = props.draft;
-    return React.createElement("div", null, "event-form-fields");
-  },
-}));
-vi.mock("@/components/ui/card", () => ({
-  Card: ({ children }: { children: React.ReactNode }) =>
-    React.createElement("section", null, children),
-  CardContent: ({ children }: { children: React.ReactNode }) =>
-    React.createElement("div", null, children),
+  useCreateAdminTrialEntryMutation: () => ({ isPending: false }),
 }));
 
 describe("AdminTrialEventCreatePageClient", () => {
-  beforeEach(() => {
-    mutationState.isPending = false;
-    formDraftRef.current = null;
-    mutateAsyncMock.mockReset();
-    replaceMock.mockReset();
-  });
-
-  it("renders the full-page form and cancel destination", () => {
+  it("starts with ordinary event details and no save action", () => {
     const html = renderToStaticMarkup(
       <AdminTrialEventCreatePageClient initialEventDate="2026-07-21" />,
     );
-
-    expect(html).toContain("admin.trials.manage.create.title");
-    expect(html).toContain("event-form-fields");
-    expect(html).toContain('href="/admin/trials"');
-    expect(html).toContain("admin.trials.manage.create.save");
-    expect(formDraftRef.current?.eventDate).toBe("2026-07-21");
+    expect(html).toContain("2026-07-21");
+    expect(html).toMatch(/checked="" value="NORMAL"/);
+    expect(html).toContain('value="KOKOKAUDENKOE"');
+    expect(html).not.toContain("PITKAKOE");
+    expect(html).toContain("admin.trials.manage.create.next");
+    expect(html).not.toContain("admin.trials.manage.create.save");
   });
 
-  it("disables submission while the create mutation is pending", () => {
-    mutationState.isPending = true;
-
+  it("labels the grant and performance date for season trials", () => {
     const html = renderToStaticMarkup(
-      <AdminTrialEventCreatePageClient initialEventDate="2026-07-21" />,
+      <AdminTrialEventFormFields
+        season
+        draft={createEmptyTrialEventDraft()}
+        disabled={false}
+        onChange={vi.fn()}
+      />,
     );
-
-    expect(html).toContain("admin.trials.manage.create.saving");
-    expect(html).toContain('type="submit" disabled=""');
+    expect(html).toContain("admin.trials.manage.create.grant");
+    expect(html).toContain("admin.trials.manage.create.performanceDate");
   });
 
-  const validDraft = {
-    eventDate: " 2026-07-21 ",
-    eventPlace: " Helsinki ",
-    jarjestaja: " Club ",
-    ylituomari: " Judge ",
-    ylituomariNumero: " 123 ",
-    ytKertomus: " Report ",
-    kennelpiiri: " District ",
-    kennelpiirinro: " 10 ",
-    sklKoeId: " 456 ",
-  };
-  const t = (key: string) => key;
-
-  it.each([
-    [
-      "event date",
-      { eventDate: " " },
-      "admin.trials.manage.eventModal.validation.invalidDate",
-    ],
-    [
-      "event place",
-      { eventPlace: " " },
-      "admin.trials.manage.eventModal.validation.requiredPlace",
-    ],
-    [
-      "SKL id",
-      { sklKoeId: "0" },
-      "admin.trials.manage.eventModal.validation.invalidSklKoeId",
-    ],
-  ])(
-    "validates the required %s before mutation",
-    async (_label, override, error) => {
-      const setErrorText = vi.fn();
-
-      await submitAdminTrialEventCreation({
-        draft: { ...validDraft, ...override },
-        isPending: false,
-        mutateAsync: mutateAsyncMock,
-        replace: replaceMock,
-        setErrorText,
-        t,
-      });
-
-      expect(mutateAsyncMock).not.toHaveBeenCalled();
-      expect(setErrorText).toHaveBeenLastCalledWith(error);
+  it.each(["NORMAL", "KOKOKAUDENKOE"] as const)(
+    "offers the correct continuation for %s",
+    (koetyyppi) => {
+      const creation = prepareFirstResult(
+        {
+          koetyyppi,
+          event: {
+            eventDate: "2026-10-12",
+            eventPlace: "Oulu",
+            sklKoeId: 123,
+            jarjestaja: null,
+            ylituomari: null,
+            ylituomariNumero: null,
+            ytKertomus: null,
+            kennelpiiri: null,
+            kennelpiirinro: null,
+          },
+        },
+        "trw_post_20230801",
+        null,
+      );
+      const html = renderToStaticMarkup(
+        <ResultCreateForm creation={creation} onBack={vi.fn()} />,
+      );
+      expect(html).toContain("Oulu");
+      expect(html).toContain(`admin.trials.manage.resultEdit.${koetyyppi}`);
+      expect(html).toContain("admin.trials.manage.create.back");
+      expect(html).toContain("admin.trials.manage.create.save");
+      expect(html.includes("admin.trials.manage.create.another")).toBe(
+        koetyyppi === "NORMAL",
+      );
+      expect(html).not.toContain("Koetyyppi");
     },
   );
-
-  it("normalizes the request and navigates to the exact workspace", async () => {
-    mutateAsyncMock.mockResolvedValue({ trialEventId: "event/with spaces" });
-
-    await submitAdminTrialEventCreation({
-      draft: validDraft,
-      isPending: false,
-      mutateAsync: mutateAsyncMock,
-      replace: replaceMock,
-      setErrorText: vi.fn(),
-      t,
-    });
-
-    expect(mutateAsyncMock).toHaveBeenCalledWith({
-      eventDate: "2026-07-21",
-      eventPlace: "Helsinki",
-      jarjestaja: "Club",
-      ylituomari: "Judge",
-      ylituomariNumero: "123",
-      ytKertomus: "Report",
-      kennelpiiri: "District",
-      kennelpiirinro: "10",
-      sklKoeId: 456,
-    });
-    expect(replaceMock).toHaveBeenCalledWith(
-      "/admin/trials/event%2Fwith%20spaces/results/new",
-    );
-  });
-
-  it("preserves the draft and shows localized duplicate feedback", async () => {
-    const draft = { ...validDraft };
-    const originalDraft = { ...draft };
-    const setErrorText = vi.fn();
-    mutateAsyncMock.mockRejectedValue(
-      new AdminMutationError("Conflict", "SKL_KOE_ID_CONFLICT"),
-    );
-
-    await submitAdminTrialEventCreation({
-      draft,
-      isPending: false,
-      mutateAsync: mutateAsyncMock,
-      replace: replaceMock,
-      setErrorText,
-      t,
-    });
-
-    expect(draft).toEqual(originalDraft);
-    expect(setErrorText).toHaveBeenLastCalledWith(
-      "admin.trials.manage.create.conflict",
-    );
-    expect(replaceMock).not.toHaveBeenCalled();
-  });
-
-  it("maps unexpected failures and blocks duplicate pending submissions", async () => {
-    const setErrorText = vi.fn();
-    mutateAsyncMock.mockRejectedValue(new Error("boom"));
-
-    await submitAdminTrialEventCreation({
-      draft: validDraft,
-      isPending: false,
-      mutateAsync: mutateAsyncMock,
-      replace: replaceMock,
-      setErrorText,
-      t,
-    });
-    expect(setErrorText).toHaveBeenLastCalledWith(
-      "admin.trials.manage.create.error",
-    );
-
-    mutateAsyncMock.mockClear();
-    setErrorText.mockClear();
-    await submitAdminTrialEventCreation({
-      draft: validDraft,
-      isPending: true,
-      mutateAsync: mutateAsyncMock,
-      replace: replaceMock,
-      setErrorText,
-      t,
-    });
-    expect(mutateAsyncMock).not.toHaveBeenCalled();
-    expect(setErrorText).not.toHaveBeenCalled();
-  });
 });

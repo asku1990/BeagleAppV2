@@ -1,3 +1,4 @@
+import { mapEventIdentity } from "./map-event-identity";
 import {
   formatTrialDateOnly,
   toTrialDateOnlyYear,
@@ -70,6 +71,7 @@ export function mapAdminTrialEventSearchResponse(
       kennelpiiri: item.kennelpiiri,
       kennelpiirinro: item.kennelpiirinro,
       sklKoeId: item.sklKoeId,
+      ...mapEventIdentity(item),
       dogCount: item.dogCount,
     })),
   };

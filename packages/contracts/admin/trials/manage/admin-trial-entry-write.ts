@@ -11,6 +11,8 @@ export type AdminTrialEntryLisatietoWriteRow = {
   eraValues: Array<{
     era: number;
     arvo: string | null;
+    /** Existing cells may have different labels and ordering across eras. */
+    metadata?: { nimi: string | null; jarjestys: number | null };
   }>;
 };
 
@@ -18,7 +20,6 @@ export type AdminTrialEntryWriteFields = Pick<
   AdminTrialEventEntry,
   | "koemaasto"
   | "koemuoto"
-  | "koetyyppi"
   | "ke"
   | "lk"
   | "award"

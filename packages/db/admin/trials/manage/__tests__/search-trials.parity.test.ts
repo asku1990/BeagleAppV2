@@ -49,6 +49,7 @@ describe("searchAdminTrialsDb event parity", () => {
           kennelpiiri: null,
           kennelpiirinro: null,
           _count: { entries: 22 },
+          entries: [{ koetyyppi: "NORMAL" }],
         },
       ]);
     trialEventCountMock.mockResolvedValue(1);
@@ -83,6 +84,7 @@ describe("searchAdminTrialsDb event parity", () => {
           kennelpiirinro: null,
           sklKoeId: 1001,
           dogCount: 22,
+          entries: [{ koetyyppi: "NORMAL" }],
         },
       ],
     });
@@ -108,6 +110,7 @@ describe("searchAdminTrialsDb event parity", () => {
           AND: expect.arrayContaining([
             expect.objectContaining({
               OR: expect.arrayContaining([
+                { kokoKaudenKoeSklId: 1001 },
                 expect.objectContaining({
                   sklKoeId: 1001,
                 }),
@@ -117,6 +120,45 @@ describe("searchAdminTrialsDb event parity", () => {
         }),
       }),
     );
+  });
+
+  it("separates same-grant performances and keeps unkeyed history distinct", async () => {
+    const row = {
+      koepaiva: new Date("2026-09-01"),
+      sklKoeId: null,
+      kokoKaudenKoeSklId: 1001,
+      _count: { entries: 1 },
+    };
+    trialEventFindManyMock.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      ...["FI1", "FI2"].map((id) => ({
+        ...row,
+        id,
+        kokoKaudenKoeAvain: `key-${id}`,
+        entries: [{ koetyyppi: "KOKOKAUDENKOE", rekisterinumeroSnapshot: id }],
+      })),
+      {
+        ...row,
+        id: "legacy",
+        kokoKaudenKoeAvain: null,
+        kokoKaudenKoeSklId: null,
+        entries: [{ koetyyppi: "KOKOKAUDENKOE" }, { koetyyppi: "PITKAKOE" }],
+      },
+    ]);
+    trialEventCountMock.mockResolvedValue(3);
+    const { items } = await searchAdminTrialsDb({});
+    expect(items).toMatchObject([
+      {
+        trialEventId: "FI1",
+        kokoKaudenKoeSklId: 1001,
+        entries: [{ registrationNo: "FI1" }],
+      },
+      {
+        trialEventId: "FI2",
+        kokoKaudenKoeSklId: 1001,
+        entries: [{ registrationNo: "FI2" }],
+      },
+      { trialEventId: "legacy", kokoKaudenKoeAvain: null },
+    ]);
   });
 
   it("searches by dog names and registration numbers", async () => {

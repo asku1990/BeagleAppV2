@@ -64,7 +64,6 @@ describe("result create field registry", () => {
         entry: [
           "koemaasto",
           "koemuoto",
-          "koetyyppi",
           "lk",
           "omistajaSnapshot",
           "omistajanKotikuntaSnapshot",
@@ -157,6 +156,17 @@ describe("result create field registry", () => {
         .map((row) => row.persistenceOrder)
         .sort((left, right) => left - right),
     );
+  });
+
+  it("allows fractional lisätieto values in current and historical results", () => {
+    for (const id of SEEDED_TRIAL_RULE_WINDOW_IDS) {
+      const { lisatiedot } = resolveResultCreateFieldSet(id);
+      for (const code of ["17", "18", "20", "36"]) {
+        expect(lisatiedot.find((row) => row.koodi === code)?.inputKind).toBe(
+          "decimal",
+        );
+      }
+    }
   });
 
   it("maps semantic marker state to persistence without exposing raw values", () => {

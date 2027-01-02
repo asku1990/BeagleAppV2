@@ -7,7 +7,6 @@ function createInput(): AdminTrialEntryWriteData {
     entry: {
       koemaasto: " Forest ",
       koemuoto: " AJOK ",
-      koetyyppi: "NORMAL",
       ke: null,
       lk: null,
       award: null,
@@ -63,15 +62,63 @@ function createInput(): AdminTrialEntryWriteData {
 }
 
 describe("parseAdminTrialEntryWriteInput", () => {
-  it("allows PITKAKOE only on edits", () => {
+  it("keeps per-era metadata including explicit nulls on update", () => {
     const input = createInput();
-    input.entry.koetyyppi = "PITKAKOE";
+    input.eras.push({ ...input.eras[0], era: 2 });
+    input.lisatiedotRows[0].eraValues = [
+      { era: 1, arvo: "1", metadata: { nimi: null, jarjestys: 2 } },
+      { era: 2, arvo: "0", metadata: { nimi: "Old", jarjestys: null } },
+    ];
+    expect(
+      parseAdminTrialEntryWriteInput(input, { mode: "update" }),
+    ).toMatchObject({
+      ok: true,
+      data: {
+        lisatiedotByEra: [
+          { items: [{ arvo: "1", nimi: null, jarjestys: 2 }] },
+          { items: [{ arvo: "0", nimi: "Old", jarjestys: null }] },
+        ],
+      },
+    });
+  });
+
+  it("only clears the explicitly submitted cell", () => {
+    const input = createInput();
+    input.eras.push({ ...input.eras[0], era: 2 });
+    input.lisatiedotRows[0].eraValues = [{ era: 2, arvo: null }];
+    expect(
+      parseAdminTrialEntryWriteInput(input, { mode: "update" }),
+    ).toMatchObject({
+      ok: true,
+      data: {
+        lisatiedotByEra: [
+          { era: 1, replaceKeys: [], items: [] },
+          { era: 2, replaceKeys: [{ koodi: "11", osa: "" }], items: [] },
+        ],
+      },
+    });
+  });
+
+  it("rejects a missing cell value instead of treating it as a clear", () => {
+    const input = createInput();
+    Reflect.deleteProperty(input.lisatiedotRows[0].eraValues[0], "arvo");
+    expect(
+      parseAdminTrialEntryWriteInput(input, { mode: "update" }),
+    ).toMatchObject({
+      ok: false,
+      issue: { reason: "invalid_write_shape" },
+    });
+  });
+
+  it("rejects a supplied type on both create and edit", () => {
+    const input = createInput();
+    Object.assign(input.entry, { koetyyppi: "PITKAKOE" });
     expect(parseAdminTrialEntryWriteInput(input, { mode: "create" })).toEqual({
       ok: false,
       issue: { area: "entry", reason: "invalid_koetyyppi" },
     });
     expect(parseAdminTrialEntryWriteInput(input, { mode: "update" }).ok).toBe(
-      true,
+      false,
     );
   });
 

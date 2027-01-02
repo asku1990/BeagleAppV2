@@ -7,7 +7,7 @@ import {
   isValidOptionalInteger,
   parseInteger,
   toEntryDraft,
-  toEraDrafts,
+  toStoredEraDrafts,
   toLisatietoRows,
 } from "../entry-edit-dialog-model";
 
@@ -105,7 +105,7 @@ describe("entry edit lisatiedot model", () => {
 
   it("preserves a single existing era instead of adding era 2", () => {
     expect(
-      toEraDrafts(
+      toStoredEraDrafts(
         entryWithLisatiedot([
           {
             era: 1,
@@ -118,7 +118,7 @@ describe("entry edit lisatiedot model", () => {
 
   it("preserves two existing eras", () => {
     expect(
-      toEraDrafts(
+      toStoredEraDrafts(
         entryWithLisatiedot([
           {
             era: 1,
@@ -133,10 +133,8 @@ describe("entry edit lisatiedot model", () => {
     ).toEqual([1, 2]);
   });
 
-  it("ensures era 1 exists when no eras are present", () => {
-    expect(toEraDrafts(entryWithLisatiedot([])).map((era) => era.era)).toEqual([
-      1,
-    ]);
+  it("keeps an empty historical era list empty", () => {
+    expect(toStoredEraDrafts(entryWithLisatiedot([]))).toEqual([]);
   });
 
   it("creates era 2 after a single era 1 draft", () => {

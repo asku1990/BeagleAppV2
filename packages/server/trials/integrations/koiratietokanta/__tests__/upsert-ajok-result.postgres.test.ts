@@ -140,6 +140,158 @@ describe.skipIf(!testUrl)("Koiratietokanta AJOK upsert in PostgreSQL", () => {
     }
   });
 
+  async function adminFixture() {
+    const { prepareAdminTrial } = await import("@server/admin/trials/manage");
+    const admin = {
+      id: "admin",
+      role: "ADMIN" as const,
+      username: null,
+      email: "admin@example.com",
+    };
+    const source = payload();
+    const request = {
+      koetyyppi: "KOKOKAUDENKOE" as const,
+      event: {
+        eventDate: source.Koepvm,
+        eventPlace: source.KOEPAIKKA,
+        sklKoeId: source.SKLid,
+        jarjestaja: null,
+        ylituomari: null,
+        ylituomariNumero: null,
+        ytKertomus: null,
+        kennelpiiri: null,
+        kennelpiirinro: null,
+      },
+    };
+    const preview = await prepareAdminTrial(request, admin);
+    if (!preview.body.ok) throw new Error(preview.body.error);
+    const firstEntry = {
+      registrationNo: source.REKISTERINUMERO.toLowerCase(),
+      entry: {
+        koemuoto: "AJOK",
+        rank: null,
+        award: null,
+        points: 51,
+        judge: null,
+      },
+      eras: [
+        {
+          era: 1,
+          alkoi: null,
+          hakumin: null,
+          ajomin: 30,
+          haku: null,
+          hauk: null,
+          yva: null,
+          hlo: null,
+          alo: null,
+          tja: null,
+          pin: null,
+          huomautusTeksti: null,
+        },
+      ],
+      lisatiedotRows: [],
+    };
+    return {
+      admin,
+      source,
+      request,
+      firstEntry,
+      event: preview.body.data.event,
+    };
+  }
+
+  it("finds all same-grant performances and deletes only the selected event and result", async () => {
+    const { deleteAdminTrialEntry } =
+      await import("@server/admin/trials/manage");
+    const { searchAdminTrialsDb } = await import("@beagle/db");
+    const { admin, source } = await adminFixture();
+    const first = savedIds(await submit(source), 201);
+    const second = savedIds(
+      await submit({ ...source, REKISTERINUMERO: payload().REKISTERINUMERO }),
+      201,
+    );
+    const third = savedIds(
+      await submit({ ...source, Koepvm: "2026-03-02" }),
+      201,
+    );
+    async function matchingEvents() {
+      const { items } = await searchAdminTrialsDb({
+        query: String(source.SKLid),
+      });
+      return items
+        .filter((item) => item.kokoKaudenKoeSklId === source.SKLid)
+        .map((item) => item.trialEventId)
+        .sort();
+    }
+    expect(await matchingEvents()).toEqual(
+      [first.trialEventId, second.trialEventId, third.trialEventId].sort(),
+    );
+    await expect(deleteAdminTrialEntry(first, admin)).resolves.toMatchObject({
+      body: { ok: true, data: { deletedTrialEvent: true } },
+    });
+    expect(await matchingEvents()).toEqual(
+      [second.trialEventId, third.trialEventId].sort(),
+    );
+    expect(
+      await prisma.trialEvent.findUnique({ where: { id: first.trialEventId } }),
+    ).toBeNull();
+    expect(
+      await prisma.trialEntry.findUnique({ where: { id: first.trialEntryId } }),
+    ).toBeNull();
+  });
+
+  it("accepts one concurrent admin creation and lets the API update the same performance", async () => {
+    const { createAdminTrialWithEntry } =
+      await import("@server/admin/trials/manage");
+    const { admin, source, request, firstEntry, event } = await adminFixture();
+    const save = () =>
+      createAdminTrialWithEntry(
+        {
+          ...request,
+          firstEntry,
+          expectedTrialRuleWindowId: event.trialRuleWindowId,
+        },
+        admin,
+      );
+    const results = await Promise.all([save(), save()]);
+    expect(results.map((result) => result.status).sort()).toEqual([201, 409]);
+    expect(results.find((result) => result.status === 409)?.body).toMatchObject(
+      { code: "SEASON_TRIAL_CONFLICT" },
+    );
+    const winner = results.find((result) => result.status === 201);
+    if (!winner?.body.ok) throw new Error("Missing created trial.");
+    expect(await readPerformances(source.REKISTERINUMERO)).toHaveLength(1);
+    expect(savedIds(await submit(source), 200)).toEqual(winner.body.data);
+  });
+
+  it("rolls back the admin event when the second era violates uniqueness", async () => {
+    const { firstEntry, event, source } = await adminFixture();
+    // Bypass service validation to force a real child constraint failure.
+    const { createAdminTrialWithEntryDb } = await import("@beagle/db");
+    const { parseAdminTrialEntryWriteInput } =
+      await import("@server/admin/trials/manage/internal/parse-admin-trial-entry-write-input");
+    const parsed = parseAdminTrialEntryWriteInput(firstEntry, {
+      mode: "create",
+    });
+    if (!parsed.ok) throw new Error(parsed.issue.reason);
+    await expect(
+      createAdminTrialWithEntryDb({
+        event,
+        seasonKey: null,
+        firstEntry: {
+          ...parsed.data,
+          entry: { ...parsed.data.entry, koetyyppi: "NORMAL" },
+          canonicalRegistrationNo: source.REKISTERINUMERO,
+          eras: [...parsed.data.eras, ...parsed.data.eras],
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+    expect(
+      await prisma.trialEvent.findUnique({ where: { sklKoeId: source.SKLid } }),
+    ).toBeNull();
+  });
+
   it("stores three distinct performances under one SKLid and updates only the matching result", async () => {
     const first = payload();
     const second = {

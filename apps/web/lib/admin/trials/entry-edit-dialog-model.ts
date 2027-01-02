@@ -41,7 +41,6 @@ export type EraDraft = {
 export type EntryDraft = {
   koemaasto: string;
   koemuoto: string;
-  koetyyppi: "NORMAL" | "KOKOKAUDENKOE" | "PITKAKOE";
   ke: string;
   lk: string;
   award: string;
@@ -98,7 +97,6 @@ export function toEntryDraft(entry: AdminTrialEventEntry): EntryDraft {
   return {
     koemaasto: entry.koemaasto ?? "",
     koemuoto: entry.koemuoto ?? "",
-    koetyyppi: entry.koetyyppi,
     ke: entry.ke ?? "",
     lk: entry.lk ?? "",
     award: entry.award ?? "",
@@ -127,7 +125,7 @@ export function toEntryDraft(entry: AdminTrialEventEntry): EntryDraft {
   };
 }
 
-export function toEraDrafts(entry: AdminTrialEventEntry): EraDraft[] {
+export function toStoredEraDrafts(entry: AdminTrialEventEntry): EraDraft[] {
   const mapped = (entry.eras ?? []).map((era) => ({
     era: era.era,
     alkoi: era.alkoi ?? "",
@@ -143,9 +141,6 @@ export function toEraDrafts(entry: AdminTrialEventEntry): EraDraft[] {
     huomautusTeksti: era.huomautusTeksti ?? "",
   }));
 
-  if (!mapped.some((era) => era.era === 1)) {
-    mapped.push(createEmptyEraDraft(1));
-  }
   return mapped.sort((left, right) => left.era - right.era);
 }
 
@@ -229,7 +224,16 @@ export function toLisatietoRows(
     }
   }
 
-  return Array.from(values.values()).sort((left, right) => {
+  const rows = Array.from(values.values());
+  for (const row of rows) {
+    if (
+      row.hideOsaSuffix &&
+      rows.some((other) => other !== row && other.koodi === row.koodi)
+    ) {
+      row.hideOsaSuffix = false;
+    }
+  }
+  return rows.sort((left, right) => {
     if (left.group !== right.group) {
       const groupOrder: Record<AdminTrialLisatietoGroup, number> = {
         olosuhteet: 1,

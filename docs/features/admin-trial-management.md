@@ -6,12 +6,56 @@ and follow-up admin flow redesign).
 ## Historical trial type
 
 Only legacy imports create `PITKAKOE` (Pitkä koe). New results use `NORMAL`
-or `KOKOKAUDENKOE`. Keep the type locked on historical entries while allowing
-other fields to be edited. The update checks the stored type in the same write
-so clients cannot switch into or out of `PITKAKOE`.
+or `KOKOKAUDENKOE`. The editor preserves the stored type. The update checks
+the exact type in the same write and never rewrites it.
 
 Use the stored type, regardless of the event date. No separate creation flow
 or date cutoff is needed. Keep legacy import, statistics and `PK` rendering intact.
+
+## Combined creation
+
+`prepareAdminTrialAction` validates the event and returns the rule window for
+the result form without writing anything. For an occupied ordinary SKL ID it
+also returns `existingTrialEventId` so the form can link to that workspace.
+`createAdminTrialWithEntryAction`
+requires an event type, event metadata, the expected window ID (including
+`null`) and a first result without its own type. Both services require admin
+access. A changed window returns `TRIAL_RULE_WINDOW_CHANGED` before writing.
+
+The transaction inserts the event, linked or unlinked result, eras and
+additional information together. Ordinary events use `sklKoeId`. Season-long
+events store the submitted ID in `kokoKaudenKoeSklId` and use the AJOK API's
+date and canonical registration key for both event and result. A duplicate
+returns `SEASON_TRIAL_CONFLICT`, `SKL_KOE_ID_CONFLICT` or
+`TRIAL_ENTRY_REGISTRATION_CONFLICT` without updating existing rows.
+The first step keeps event details locally. Returning from the result step
+retains the result draft. A changed event judge or number replaces the
+corresponding result default only if it still matches the previous default.
+A field-set change requires confirmation before discarding fields unavailable
+in the new period. Cancelling restores the date. A marker with an explicit
+zero keeps a three-way control when moving to the current period. The create
+form keeps values whose input kind changes and requires correction of invalid
+numeric values before submission, identifying the code and era.
+
+## Event management
+
+- Numeric searches match both the ordinary SKL ID and the season grant ID.
+  Each result in the event list opens by event ID. `trialTypes` lists the
+  stored types, including mixed historical data. Empty events default to normal.
+- Only an event with a performance key has a `season` object containing the
+  grant and registration number. Neither a missing ordinary ID nor an imported
+  season result alone enables single-performance behavior.
+- All saved dates and identifiers are read-only, including on empty events.
+  Updates use the date and ordinary SKL ID as preconditions. A mismatch returns
+  `TRIAL_EVENT_IDENTITY_LOCKED`. A grant is never submitted as an ordinary ID.
+  Changing the event judge or number replaces the judge details on every
+  result. Other metadata edits omit both judge fields to preserve individual
+  overrides and recent judge changes. The date lock applies to admin writes;
+  ordinary Koiratietokanta upserts still update event metadata including the date.
+- A keyed event has no add-dog action. On confirmation, the transaction
+  deletes the parent scoped by event and result IDs, cascading to its sole
+  result. This follows the API lock order (event before result). The response
+  sets `deletedTrialEvent` and the workspace returns to the list.
 
 ## Primary purpose
 
@@ -22,8 +66,12 @@ or date cutoff is needed. Keep legacy import, statistics and `PK` rendering inta
   and dog rows or delete a result.
 - Empty events remain available to administrators. They can be deleted
   explicitly from their workspace, but only while they have no result rows.
-- Per-dog inspection opens the generated trial PDF. Existing event and result
-  editing remains modal-based.
+- Per-dog inspection opens the generated trial PDF. Event editing stays modal.
+  “Muokkaa tulosta” opens `/admin/trials/[trialEventId]/results/[trialEntryId]/edit`.
+  The card editor displays the stored type and registration as read-only.
+  The results list falls back to the event judge for display. Editing uses
+  the result's own judge, including an empty value.
+  Saving or cancelling returns to the event workspace.
 - An admin can create one manual result at a time from an event workspace.
   The full-page form supports saving another result for the same event or
   finishing back at the workspace.
@@ -69,7 +117,8 @@ or date cutoff is needed. Keep legacy import, statistics and `PK` rendering inta
    `useAdminTrialEventQuery`, using only the `trialEventId` from its route.
 4. Event and result changes use admin Server Action mutations; the PDF action
    opens `/api/trials/[trialEntryId]/pdf` in a new tab.
-5. Successful event creation opens the first manual result form for the new event.
+5. Saving both steps opens the event workspace. For ordinary events the
+   administrator may instead continue to a fresh form for the next dog.
 6. Manual result creation validates and canonicalizes the typed registration,
    then atomically creates the entry, eras, and lisätiedot. A matching local
    `DogRegistration` links the dog; an unknown registration remains unlinked.
@@ -84,18 +133,39 @@ or date cutoff is needed. Keep legacy import, statistics and `PK` rendering inta
   selected dog rows (`entries[]`). It includes the event-owned
   `trialRuleWindowId`; clients must not recalculate the window from the date.
 - Event creation requires a positive `sklKoeId`, an ISO date, and a non-empty
-  place. Duplicate SKL IDs return `SKL_KOE_ID_CONFLICT`.
-- Manual result identity is `SKL:<sklKoeId>|REG:<canonicalRegistration>` and
+  place. Duplicate ordinary SKL IDs return `SKL_KOE_ID_CONFLICT`.
+- Ordinary result identity is `SKL:<sklKoeId>|REG:<canonicalRegistration>` and
   uses source `MANUAL_ADMIN`. Duplicate registration within an event returns
   `TRIAL_ENTRY_REGISTRATION_CONFLICT`.
 - Manual result writes require each normalized lisätieto `(koodi, osa)` pair
   to occur only once across the submitted matrix rows.
+- Result updates submit the full list of retained eras. Within each lisätieto
+  row, an omitted era value preserves the stored cell; an explicit `arvo: null`
+  clears only that era's cell. Result requests omit the type; supplying it is
+  rejected. The database reads the stored type during updates. The editor
+  compares raw cell values before serialization.
+  An explicit `"0"` remains `"0"` even for a current-rule marker.
+  Edited cells can supply their own `metadata` (`nimi`, `jarjestys`), including
+  nulls. New cells use row defaults. The editor trims changed entry and era
+  text; the update service preserves submitted text, including historical
+  spacing. Creation continues to normalize text on the server.
+- The editor warns about missing or non-consecutive eras. It keeps the
+  stored numbers, disables adding/removing eras and sends `preserveEraNumbers`
+  on these updates. The transaction checks the stored sequence even if the
+  client omits the flag. Incomplete results, including historical era zero,
+  require an exact match of the stored
+  era set. An era or type mismatch returns `409 TRIAL_ENTRY_CHANGED`;
+  a missing target returns `404 ENTRY_NOT_FOUND`.
+  Creation still requires consecutive eras starting at 1. Only the last era
+  can be removed in creation and editing. The editor requires confirmation
+  before removing an era from an existing result.
 - Lisätieto UI sorting is separate from its integer persisted `jarjestys`;
   unused create-form rows are omitted from the write payload.
-- The result-create field registry owns create-only visibility, ordering,
-  business grouping, semantic input kinds, localized value-hint categories,
-  and control-to-persistence mapping. Shared edit components use their default
-  complete field set and do not consume create-only configuration.
+- The card editor uses the result-create registry for visibility, ordering,
+  grouping, input kinds and value hints. Only creation applies its persistence
+  conversions. Both forms validate numeric lisätieto cells and identify the
+  code and era on failure. Edits allow unchanged historical values even when
+  they do not match the current numeric format.
 - Manual-result validation errors may carry safe structured field context for
   localized feedback without exposing raw user-entered values.
 - `TrialEvent.koepaiva` is a PostgreSQL `DATE`; all trial contracts serialize
@@ -112,14 +182,16 @@ or date cutoff is needed. Keep legacy import, statistics and `PK` rendering inta
 - Event rows/cards open the exact event workspace; the index does not
   auto-select an event or render event details inline.
 - The workspace's selected-event header has the event edit action.
-- The event workspace links to the full-page result form. Dirty result forms
+- Ordinary events with an SKL ID link to the full-page result form. Dirty result forms
   confirm internal navigation and use native unload protection for refresh or
   close. Browser Back leaves the form without application confirmation because
   the App Router has no reliable asynchronous route-blocking hook.
 - The result form shows only a localized rule-period label. For
   `trw_post_20230801`, entry- and era-level `tja`/`pin` are hidden, lisätieto
-  codes 25 and 27 expose only part `a`, and codes 19, 23, 26, and 59 use their
-  verified semantic input kinds. Other rule windows show the full compatibility
+  codes 25 and 27 expose only part `a` on creation, and codes 19, 23, 26, and 59
+  use their verified semantic input kinds. Editing also shows stored parts
+  `b` and `c` and distinguishes empty, `0` and `1` for markers.
+  Other rule windows show the full compatibility
   set and an unverified-field warning. See
   [Trial rule windows](./trials/rule-windows.md) for the complete verified
   configuration and compatibility boundary.
@@ -135,7 +207,7 @@ or date cutoff is needed. Keep legacy import, statistics and `PK` rendering inta
 - Selected dog rows have PDF, edit, and result-delete actions.
 - A missing workspace event is shown explicitly and never falls back to a
   different event.
-- Deleting the final result leaves its event persisted and displays the valid
+- Deleting the final ordinary result leaves its event persisted and displays the valid
   empty-event state in the workspace.
 - Explicit event deletion is offered only for an empty event and is enforced
   by both the server and database write. Successful deletion returns to

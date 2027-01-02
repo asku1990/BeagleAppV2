@@ -36,28 +36,6 @@ export function EntryMetaBasicFields({
             onChange={(value) => updateField("koemuoto", value)}
           />
         ) : null}
-        {visible("koetyyppi") ? (
-          <label className="space-y-1 text-sm">
-            <span>Koetyyppi</span>
-            <select
-              className="h-10 w-full rounded-md border border-input bg-transparent px-3 text-sm"
-              value={entryDraft.koetyyppi}
-              disabled={isPending || entryDraft.koetyyppi === "PITKAKOE"}
-              onChange={(event) =>
-                updateField(
-                  "koetyyppi",
-                  event.target.value as EntryDraft["koetyyppi"],
-                )
-              }
-            >
-              <option value="NORMAL">Normaali</option>
-              <option value="KOKOKAUDENKOE">Koko kauden koe</option>
-              {entryDraft.koetyyppi === "PITKAKOE" && (
-                <option value="PITKAKOE">Pitkä koe</option>
-              )}
-            </select>
-          </label>
-        ) : null}
         {visible("ke") ? (
           <label className="space-y-1 text-sm">
             <span>Keli</span>

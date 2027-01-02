@@ -82,10 +82,6 @@ vi.mock("@/queries/admin/trials", () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
-  useUpdateAdminTrialEntryMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
 }));
 
 describe("AdminTrialSelectedEventPanel", () => {
@@ -104,7 +100,9 @@ describe("AdminTrialSelectedEventPanel", () => {
           ytKertomus: null,
           kennelpiiri: null,
           kennelpiirinro: null,
-          sklKoeId: 12345,
+          sklKoeId: null,
+          trialTypes: ["KOKOKAUDENKOE"],
+          season: { grantId: 12345, registrationNo: "FI123" },
           dogCount: 1,
           entries: [
             {
@@ -114,14 +112,15 @@ describe("AdminTrialSelectedEventPanel", () => {
               registrationNo: "FI123",
               entryKey: "entry-1",
               koemuoto: "AJOK",
-              koetyyppi: "NORMAL",
+              koetyyppi: "KOKOKAUDENKOE",
               rank: "2",
               award: "VOI1",
               points: 98.5,
-              judge: "Judge",
+              judge: null,
             },
           ],
         },
+        createEntryHref: "/forbidden",
         isLoading: false,
         isError: false,
         errorText: "error",
@@ -131,6 +130,10 @@ describe("AdminTrialSelectedEventPanel", () => {
 
     expect(html).toContain("admin.trials.manage.selected.title");
     expect(html).toContain("Rex");
+    expect(html).not.toContain("admin.trials.manage.resultCreate.action");
+    expect(html).toContain("admin.trials.manage.create.grant");
+    // Header, event details, desktop row and mobile row.
+    expect(html.match(/Judge/g)).toHaveLength(4);
     expect(html).toContain("actions-trial-1");
     expect(html).toContain("admin.trials.manage.selected.actions.editEvent");
     expect(html).toContain("edit-dialog-false");
@@ -152,6 +155,8 @@ describe("AdminTrialSelectedEventPanel", () => {
           kennelpiiri: null,
           kennelpiirinro: null,
           sklKoeId: 12345,
+          trialTypes: ["NORMAL"],
+          season: null,
           dogCount: 0,
           entries: [],
         },

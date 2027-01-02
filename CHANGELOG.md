@@ -14,12 +14,20 @@ This project uses a user-facing changelog format.
 
 ### Added
 
+- Ylläpidossa koetulosta muokataan omalla sivullaan. Vanhan tuloksen pisteitä voi korjata, vaikka erätietoja puuttuisi.
+
 ### Changed
 
+- Ylläpidon koehaussa SKL-tunnus löytää myös samalla myöntötunnuksella kirjatut koko kauden suoritukset. Kokeen päivämäärä ja tunnus lukitaan tallennuksen jälkeen myös tyhjissä kokeissa.
+- Uuden koko kauden suorituksen poistaminen poistaa samalla sen koetapahtuman. Muut saman myöntötunnuksen suoritukset säilyvät.
+- Ylläpidossa koetyyppi valitaan kokeen luonnissa. Koe ja ensimmäisen koiran tulos tallennetaan yhdessä. Koko kauden kokeessa jokainen suoritus kirjataan erikseen.
 - Pitkä koe säilyy historiatiedoissa. Uusia Pitkä koe -tuloksia ei voi enää lisätä ylläpidossa tai Koiratietokannan rajapinnan kautta.
 
 ### Fixed
 
+- AJOK-tulosta muokatessa virheellinen lukumuoto estää tallennuksen ja ilmoitus kertoo lisätietokoodin ja erän. Vanhat, ennallaan säilyvät arvot eivät estä korjauksia.
+- AJOK-tuloksen lisätiedoissa 17, 18, 20 ja 36 voi syöttää desimaaleja pilkulla tai pisteellä ilman, että desimaalierotin katoaa.
+- Kokeen muiden perustietojen korjaaminen säilyttää koirakohtaiset ylituomaritiedot.
 - Koiratietokannasta lähetetyt koko kauden koesuoritukset tallentuvat erillisiksi tapahtumiksi omilla koepäivillään, koepaikoillaan ja ylituomareillaan.
 - AJOK-tuloksen päivitys ei enää varoita puuttuvasta koiralinkistä, jos tulos on jo yhdistetty koiraan.
 

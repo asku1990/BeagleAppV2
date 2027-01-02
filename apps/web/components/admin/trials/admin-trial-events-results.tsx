@@ -122,6 +122,9 @@ function EventResultsTable({
                 {t("admin.trials.manage.events.columns.date")}
               </th>
               <th className="px-2 py-2">
+                {t("admin.trials.manage.create.type")} / SKL
+              </th>
+              <th className="px-2 py-2">
                 {t("admin.trials.manage.events.columns.place")}
               </th>
               <th className="px-2 py-2">
@@ -155,6 +158,9 @@ function EventResultsTable({
                   <td className="px-2 py-2">
                     {formatDateForFinland(event.eventDate)}
                   </td>
+                  <td className="px-2 py-2">
+                    <EventIdentity event={event} />
+                  </td>
                   <td className="px-2 py-2 font-medium">{event.eventPlace}</td>
                   <td className="px-2 py-2">{showDash(event.eventName)}</td>
                   <td className="px-2 py-2">{showDash(event.ylituomari)}</td>
@@ -183,6 +189,7 @@ function EventResultsTable({
           >
             <CardContent className="space-y-2 pt-4 text-sm">
               <p className="font-medium">{event.eventPlace}</p>
+              <EventIdentity event={event} />
               <p>
                 <span className="text-muted-foreground">
                   {t("admin.trials.manage.events.columns.date")}:
@@ -212,5 +219,21 @@ function EventResultsTable({
         );
       })}
     />
+  );
+}
+
+function EventIdentity({ event }: { event: AdminTrialEventSummary }) {
+  const { t } = useI18n();
+  const id = event.season?.grantId ?? event.sklKoeId;
+  return (
+    <div>
+      {event.trialTypes
+        .map((type) => t(`admin.trials.manage.resultEdit.${type}`))
+        .join(" / ")}
+      {id != null && ` · SKL ${id}`}
+      {event.season && (
+        <div className="font-medium">{event.season.registrationNo}</div>
+      )}
+    </div>
   );
 }

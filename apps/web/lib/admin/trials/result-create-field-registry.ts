@@ -18,6 +18,8 @@ export type ResultCreatePresentationGroup =
   | "result"
   | "judges";
 
+export type TrialEntryCardId = ResultCreatePresentationGroup | "additional";
+
 export type ResultCreateLisatietoField = AdminTrialLisatietoConfig & {
   inputKind: ResultCreateSemanticInputKind;
   valueHint: ResultCreateValueHint;
@@ -55,7 +57,6 @@ export const SEEDED_TRIAL_RULE_WINDOW_IDS = [
 const ALL_ENTRY_FIELDS = new Set<keyof EntryDraft>([
   "koemaasto",
   "koemuoto",
-  "koetyyppi",
   "ke",
   "lk",
   "award",
@@ -156,7 +157,6 @@ const PRESENTATION_GROUP_ENTRY_FIELDS: Record<
   basic: [
     "koemaasto",
     "koemuoto",
-    "koetyyppi",
     "lk",
     "omistajaSnapshot",
     "omistajanKotikuntaSnapshot",

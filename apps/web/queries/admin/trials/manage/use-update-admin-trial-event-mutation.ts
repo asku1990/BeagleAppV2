@@ -7,11 +7,7 @@ import type {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateAdminTrialEventAction } from "@/app/actions/admin/trials/manage/update-admin-trial-event";
 import { AdminMutationError } from "@/queries/admin/mutation-error";
-import { beagleTrialsQueryKeyRoot } from "@/queries/public/beagle/trials/query-keys";
-import {
-  adminTrialEventQueryKeyRoot,
-  adminTrialEventsQueryKeyRoot,
-} from "./query-keys";
+import { invalidateTrialQueries } from "./invalidate-trial-queries";
 
 export function useUpdateAdminTrialEventMutation() {
   const queryClient = useQueryClient();
@@ -32,16 +28,6 @@ export function useUpdateAdminTrialEventMutation() {
 
       return result.data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: adminTrialEventsQueryKeyRoot,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: adminTrialEventQueryKeyRoot,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: beagleTrialsQueryKeyRoot,
-      });
-    },
+    onSuccess: () => invalidateTrialQueries(queryClient),
   });
 }

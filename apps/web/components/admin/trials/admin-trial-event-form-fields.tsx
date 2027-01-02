@@ -10,6 +10,8 @@ type AdminTrialEventFormFieldsProps = {
   onChange: (draft: TrialEventDraft) => void;
   showJudgeUpdateHelp?: boolean;
   requireSklKoeId?: boolean;
+  season?: boolean;
+  lockIdentity?: boolean;
 };
 
 export function AdminTrialEventFormFields({
@@ -18,6 +20,8 @@ export function AdminTrialEventFormFields({
   onChange,
   showJudgeUpdateHelp = false,
   requireSklKoeId = false,
+  season = false,
+  lockIdentity = false,
 }: AdminTrialEventFormFieldsProps) {
   const { t } = useI18n();
 
@@ -31,9 +35,33 @@ export function AdminTrialEventFormFields({
   return (
     <div className="grid gap-3 md:grid-cols-2">
       <label className="space-y-1 text-sm">
-        <span>{t("admin.trials.manage.eventModal.fields.eventDate")}</span>
+        <span>
+          {t(
+            season
+              ? "admin.trials.manage.create.grant"
+              : "admin.trials.manage.eventModal.fields.sklKoeId",
+          )}
+        </span>
+        <Input
+          inputMode="numeric"
+          value={draft.sklKoeId}
+          readOnly={lockIdentity}
+          disabled={disabled}
+          required={requireSklKoeId}
+          onChange={(event) => setField("sklKoeId", event.target.value)}
+        />
+      </label>
+      <label className="space-y-1 text-sm">
+        <span>
+          {t(
+            season
+              ? "admin.trials.manage.create.performanceDate"
+              : "admin.trials.manage.eventModal.fields.eventDate",
+          )}
+        </span>
         <Input
           type="date"
+          readOnly={lockIdentity}
           value={draft.eventDate}
           disabled={disabled}
           required
@@ -55,6 +83,22 @@ export function AdminTrialEventFormFields({
           value={draft.jarjestaja}
           disabled={disabled}
           onChange={(event) => setField("jarjestaja", event.target.value)}
+        />
+      </label>
+      <label className="space-y-1 text-sm">
+        <span>{t("admin.trials.manage.eventModal.fields.kennelpiiri")}</span>
+        <Input
+          value={draft.kennelpiiri}
+          disabled={disabled}
+          onChange={(event) => setField("kennelpiiri", event.target.value)}
+        />
+      </label>
+      <label className="space-y-1 text-sm">
+        <span>{t("admin.trials.manage.eventModal.fields.kennelpiirinro")}</span>
+        <Input
+          value={draft.kennelpiirinro}
+          disabled={disabled}
+          onChange={(event) => setField("kennelpiirinro", event.target.value)}
         />
       </label>
       <label className="space-y-1 text-sm">
@@ -87,32 +131,6 @@ export function AdminTrialEventFormFields({
           disabled={disabled}
           onChange={(event) => setField("ytKertomus", event.target.value)}
           className="min-h-24 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]"
-        />
-      </label>
-      <label className="space-y-1 text-sm">
-        <span>{t("admin.trials.manage.eventModal.fields.kennelpiiri")}</span>
-        <Input
-          value={draft.kennelpiiri}
-          disabled={disabled}
-          onChange={(event) => setField("kennelpiiri", event.target.value)}
-        />
-      </label>
-      <label className="space-y-1 text-sm">
-        <span>{t("admin.trials.manage.eventModal.fields.kennelpiirinro")}</span>
-        <Input
-          value={draft.kennelpiirinro}
-          disabled={disabled}
-          onChange={(event) => setField("kennelpiirinro", event.target.value)}
-        />
-      </label>
-      <label className="space-y-1 text-sm">
-        <span>{t("admin.trials.manage.eventModal.fields.sklKoeId")}</span>
-        <Input
-          inputMode="numeric"
-          value={draft.sklKoeId}
-          disabled={disabled}
-          required={requireSklKoeId}
-          onChange={(event) => setField("sklKoeId", event.target.value)}
         />
       </label>
     </div>

@@ -6,9 +6,11 @@ import type { AdminTrialEntryWriteDataDb } from "./trial-entry-write";
 export type UpdateAdminTrialEntryWriteRequestDb = AdminTrialEntryWriteDataDb & {
   trialEventId: string;
   trialEntryId: string;
+  preserveEraNumbers?: boolean;
 };
 
 export type UpdateAdminTrialEntryWriteResultDb =
+  | { status: "changed" }
   | { status: "not_found" }
   | { status: "updated"; trialEventId: string; trialEntryId: string };
 
@@ -20,20 +22,38 @@ export async function updateAdminTrialEntryWriteDb(
   input: UpdateAdminTrialEntryWriteRequestDb,
 ): Promise<UpdateAdminTrialEntryWriteResultDb> {
   return prisma.$transaction(async (tx) => {
+    const target = { id: input.trialEntryId, trialEventId: input.trialEventId };
+    const stored = await tx.trialEntry.findFirst({
+      where: target,
+      select: {
+        koetyyppi: true,
+        eras: { select: { era: true }, orderBy: { era: "asc" } },
+      },
+    });
+    if (!stored) return { status: "not_found" };
+
+    const eraNumbers = input.eras.map(({ era }) => era).sort((a, b) => a - b);
+    // Older clients may omit the flag even when the stored sequence has gaps.
+    const preserve =
+      input.preserveEraNumbers ||
+      stored.eras.length === 0 ||
+      stored.eras.some(({ era }, index) => era !== index + 1);
+    if (
+      preserve &&
+      (stored.eras.length !== eraNumbers.length ||
+        stored.eras.some(({ era }, index) => era !== eraNumbers[index]))
+    ) {
+      return { status: "changed" };
+    }
+
     const updated = await tx.trialEntry.updateMany({
       where: {
-        id: input.trialEntryId,
-        trialEventId: input.trialEventId,
-        // Check the stored type atomically: edits cannot enter or leave PITKAKOE.
-        koetyyppi:
-          input.entry.koetyyppi === "PITKAKOE"
-            ? "PITKAKOE"
-            : { not: "PITKAKOE" },
+        ...target,
+        koetyyppi: stored.koetyyppi,
       },
       data: {
         koemaasto: input.entry.koemaasto,
         koemuoto: input.entry.koemuoto,
-        koetyyppi: input.entry.koetyyppi,
         ke: input.entry.ke,
         lk: input.entry.lk,
         pa: input.entry.award,
@@ -64,17 +84,16 @@ export async function updateAdminTrialEntryWriteDb(
       },
     });
 
-    if (updated.count === 0) {
-      return { status: "not_found" };
-    }
+    if (updated.count === 0) return { status: "changed" };
 
-    const requestedEras = new Set(input.eras.map((item) => item.era));
-    await tx.trialEra.deleteMany({
-      where: {
-        trialEntryId: input.trialEntryId,
-        era: { notIn: Array.from(requestedEras) },
-      },
-    });
+    if (!preserve) {
+      await tx.trialEra.deleteMany({
+        where: {
+          trialEntryId: input.trialEntryId,
+          era: { notIn: eraNumbers },
+        },
+      });
+    }
 
     for (const era of input.eras) {
       const savedEra = await tx.trialEra.upsert({

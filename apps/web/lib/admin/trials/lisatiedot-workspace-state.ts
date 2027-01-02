@@ -16,6 +16,10 @@ export const lisatietoRowKey = (
   row: Pick<LisatietoRowDraft, "koodi" | "osa">,
 ) => `${row.koodi}:${row.osa}`;
 
+export function lisatietoDisplayCode(row: LisatietoRowDraft) {
+  return row.osa && !row.hideOsaSuffix ? lisatietoRowKey(row) : row.koodi;
+}
+
 export function createLisatiedotWorkspaceState(): LisatiedotWorkspaceState {
   return {
     expandedGroups: new Set(),

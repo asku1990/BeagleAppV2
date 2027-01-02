@@ -26,6 +26,22 @@ Use this format for new entries:
 
 ## Entries
 
+## 2027-01-02 - Ordinary AJOK date corrections through Koiratietokanta
+
+- Area: `packages/db/trials/integrations/koiratietokanta/internal/upsert-ajok-event.ts`.
+- Issue: The admin date lock does not cover ordinary API upserts by SKL ID.
+- Impact: Incoming data can change the date for all results in the event.
+- Suggested fix: Agree with the integration owner whether a different date is a correction or a conflict before changing the API contract.
+- Trigger to revisit: Defining a correction workflow for locked identifiers.
+
+## 2026-12-31 - AJOK entry editor interactions
+
+- Area: `apps/web/components/admin/trials/admin-trial-entry-editor.tsx`.
+- Issue: Static render tests miss the transition to the next dog.
+- Impact: Regressions in reset behavior may escape unit tests.
+- Suggested fix: In Playwright, check that preview writes nothing, returning to event details preserves the first dog's draft, and saving opens the new event's next-dog form with cleared fields and lisätiedot, only the basic card open, and no unsaved-change prompt.
+- Trigger to revisit: When wiring the shared editor into the new trial workflow.
+
 ## 2026-12-23 - Split public trial clipboard helpers
 
 - Area: `apps/web/lib/public/beagle/trials/clipboard.ts`.

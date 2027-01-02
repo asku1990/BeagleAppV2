@@ -2,10 +2,18 @@
 
 import type {
   AdminTrialEntryValidationIssue,
+  ApiResult,
+  CurrentUserDto,
+  CreateAdminTrialWithEntryRequest,
+  PrepareAdminTrialRequest,
   CreateAdminTrialEntryRequest,
   CreateAdminTrialEntryResponse,
 } from "@beagle/contracts";
-import { createAdminTrialEntry } from "@beagle/server";
+import {
+  createAdminTrialEntry,
+  createAdminTrialWithEntry,
+  prepareAdminTrial,
+} from "@beagle/server";
 import { requireAdminLayoutAccess } from "@/lib/server/admin-guard";
 import { getSessionCurrentUser } from "@/lib/server/current-user";
 
@@ -53,6 +61,37 @@ function toValidationIssue(
 export async function createAdminTrialEntryAction(
   input: CreateAdminTrialEntryRequest,
 ): Promise<CreateAdminTrialEntryActionResult> {
+  return runAdminCreateAction((user) =>
+    createAdminTrialEntry(input, user, { actorUserId: user.id }),
+  );
+}
+
+export async function createAdminTrialWithEntryAction(
+  input: CreateAdminTrialWithEntryRequest,
+): Promise<CreateAdminTrialEntryActionResult> {
+  return runAdminCreateAction((user) => createAdminTrialWithEntry(input, user));
+}
+
+export async function prepareAdminTrialAction(input: PrepareAdminTrialRequest) {
+  return runAdminCreateAction(async (user) => {
+    const { body } = await prepareAdminTrial(input, user);
+    if (!body.ok) return { body };
+    const { event, existingTrialEventId } = body.data;
+    return {
+      body: {
+        ok: true,
+        data: {
+          trialRuleWindowId: event.trialRuleWindowId,
+          existingTrialEventId,
+        },
+      },
+    };
+  });
+}
+
+async function runAdminCreateAction<T>(
+  run: (user: CurrentUserDto) => Promise<{ body: ApiResult<T> }>,
+) {
   const access = await requireAdminLayoutAccess();
   if (!access.ok) {
     return {
@@ -71,11 +110,12 @@ export async function createAdminTrialEntryAction(
       message: "Admin access required.",
     };
   }
-  const result = await createAdminTrialEntry(
-    input,
-    { id: user.id, email: user.email, username: null, role: user.role },
-    { actorUserId: user.id },
-  );
+  const result = await run({
+    id: user.id,
+    email: user.email,
+    username: null,
+    role: user.role,
+  });
   if (!result.body.ok) {
     const validationIssue = toValidationIssue(result.body.details);
     return {
