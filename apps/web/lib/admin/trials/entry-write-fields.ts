@@ -53,6 +53,13 @@ const entryIntegers = ["koiriaLuokassa", "hyvaksytytAjominuutit"] as const;
 const eraIntegers = ["hakumin", "ajomin"] as const;
 
 export type TrialEntryValidationError =
+  | {
+      ok: false;
+      section: "additional";
+      code: string;
+      era: number;
+      kind: "integer" | "decimal";
+    }
   | { ok: false; section: "entry"; field: keyof EntryDraft }
   | {
       ok: false;
@@ -86,6 +93,30 @@ export function parseTrialEntryFields(
       scoreFields.find((key) => !isValidOptionalDecimal(era[key]));
     if (invalid) {
       return { ok: false, section: "eras", field: invalid, era: era.era };
+    }
+  }
+  for (const row of draft.lisatiedotRows) {
+    const kind = row.inputKind;
+    if (kind !== "integer" && kind !== "decimal") continue;
+    const valid =
+      kind === "integer" ? isValidOptionalInteger : isValidOptionalDecimal;
+    for (const { era } of eras) {
+      const value = row.eraValues[era] ?? "";
+      if (valid(value)) continue;
+      // An unchanged historical value must not block unrelated corrections.
+      const original = stored?.eras
+        ?.find((item) => item.era === era)
+        ?.lisatiedot.find(
+          (item) => item.koodi === row.koodi && item.osa === row.osa,
+        );
+      if (value === original?.arvo) continue;
+      return {
+        ok: false,
+        section: "additional",
+        code: row.koodi + row.osa,
+        era,
+        kind,
+      };
     }
   }
   const entry = draft.entry;

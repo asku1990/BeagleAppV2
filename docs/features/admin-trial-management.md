@@ -163,7 +163,9 @@ numeric values before submission, identifying the code and era.
   unused create-form rows are omitted from the write payload.
 - The card editor uses the result-create registry for visibility, ordering,
   grouping, input kinds and value hints. Only creation applies its persistence
-  conversions.
+  conversions. Both forms validate numeric lisätieto cells and identify the
+  code and era on failure. Edits allow unchanged historical values even when
+  they do not match the current numeric format.
 - Manual-result validation errors may carry safe structured field context for
   localized feedback without exposing raw user-entered values.
 - `TrialEvent.koepaiva` is a PostgreSQL `DATE`; all trial contracts serialize

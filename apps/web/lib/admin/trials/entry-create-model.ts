@@ -7,8 +7,6 @@ import type {
 } from "@beagle/contracts";
 import {
   createEmptyEraDraft,
-  isValidOptionalDecimal,
-  isValidOptionalInteger,
   parseNullableString,
   toEntryDraft,
   toLisatietoRows,
@@ -26,13 +24,6 @@ export type AdminTrialEntryCreateValidation =
       request: CreateAdminTrialEntryRequest | CreateAdminTrialWithEntryRequest;
     }
   | { ok: false; section: "registration" }
-  | {
-      ok: false;
-      section: "additional";
-      code: string;
-      era: number;
-      kind: "integer" | "decimal";
-    }
   | TrialEntryValidationError;
 
 type JudgeDefaults = Pick<
@@ -102,24 +93,6 @@ function toFirstTrialEntry(
     return { ok: false, section: "registration" };
   const parsed = parseTrialEntryFields(draft);
   if (!parsed.ok) return parsed;
-  // A date change can move free text into a numeric field without user input.
-  for (const row of draft.lisatiedotRows) {
-    const kind = row.inputKind;
-    if (kind !== "integer" && kind !== "decimal") continue;
-    const valid =
-      kind === "integer" ? isValidOptionalInteger : isValidOptionalDecimal;
-    for (const { era } of parsed.fields.eras) {
-      if (!valid(row.eraValues[era] ?? "")) {
-        return {
-          ok: false,
-          section: "additional",
-          code: row.koodi + row.osa,
-          era,
-          kind,
-        };
-      }
-    }
-  }
   return {
     ok: true,
     request: {

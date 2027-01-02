@@ -170,15 +170,6 @@ export function ResultCreateForm(props: ResultFormProps) {
     );
     if (!parsed.ok) {
       errorRef.current?.focus();
-      if (parsed.section === "additional") {
-        setOpenCards((current) => new Set([...current, "additional"]));
-        const label = t(
-          `admin.trials.manage.resultCreate.validation.${parsed.kind}`,
-        );
-        const era = t("admin.trials.manage.resultCreate.additional.era");
-        setErrorText(`${label}: ${parsed.code}, ${era} ${parsed.era}.`);
-        return;
-      }
       const card = getTrialEntryErrorCard(fieldSet, parsed);
       setOpenCards((current) => new Set([...current, card]));
       setErrorText(

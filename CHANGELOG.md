@@ -25,6 +25,7 @@ This project uses a user-facing changelog format.
 
 ### Fixed
 
+- AJOK-tulosta muokatessa virheellinen lukumuoto estää tallennuksen ja ilmoitus kertoo lisätietokoodin ja erän. Vanhat, ennallaan säilyvät arvot eivät estä korjauksia.
 - AJOK-tuloksen lisätiedoissa 17, 18, 20 ja 36 voi syöttää desimaaleja pilkulla tai pisteellä ilman, että desimaalierotin katoaa.
 - Kokeen muiden perustietojen korjaaminen säilyttää koirakohtaiset ylituomaritiedot.
 - Koiratietokannasta lähetetyt koko kauden koesuoritukset tallentuvat erillisiksi tapahtumiksi omilla koepäivillään, koepaikoillaan ja ylituomareillaan.

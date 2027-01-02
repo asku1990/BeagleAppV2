@@ -27,9 +27,17 @@ export function formatTrialEntryValidationError(
   t: (
     key:
       | `admin.trials.manage.resultCreate.validation.${"entry" | "eras"}`
+      | `admin.trials.manage.resultCreate.validation.${"integer" | "decimal"}`
       | "admin.trials.manage.resultCreate.additional.era",
   ) => string,
 ) {
+  if (error.section === "additional") {
+    const label = t(
+      `admin.trials.manage.resultCreate.validation.${error.kind}`,
+    );
+    const era = t("admin.trials.manage.resultCreate.additional.era");
+    return `${label}: ${error.code}, ${era} ${error.era}.`;
+  }
   const message = t(
     `admin.trials.manage.resultCreate.validation.${error.section}`,
   );
@@ -47,6 +55,7 @@ export function getTrialEntryErrorCard(
   error: TrialEntryValidationError | { section: "registration" },
 ) {
   if (error.section === "registration") return "basic";
+  if (error.section === "additional") return "additional";
   const group = fieldSet.presentationGroups.find(
     ({ entryFields, eraFields }) =>
       error.section === "entry"

@@ -47,6 +47,52 @@ const stored: AdminTrialEventEntry = {
 const current = resolveResultCreateFieldSet("trw_post_20230801");
 
 describe("trial entry update model", () => {
+  it.each([
+    ["20", "2.5.5", "decimal"],
+    ["20", "2-3", "decimal"],
+    ["19", "--", "integer"],
+  ])("rejects malformed code %s value %s", (code, value, kind) => {
+    const draft = createAdminTrialEntryUpdateDraft(stored, current);
+    const row = draft.lisatiedotRows.find((item) => item.koodi === code)!;
+    row.eraValues[2] = value;
+    const result = toUpdateAdminTrialEntryRequest("event", stored, draft);
+    expect(result).toEqual({
+      ok: false,
+      section: "additional",
+      code,
+      era: 2,
+      kind,
+    });
+    expect(!result.ok && getTrialEntryErrorCard(current, result)).toBe(
+      "additional",
+    );
+  });
+
+  it("allows correcting one era alongside an unchanged nonnumeric value", () => {
+    const entry = {
+      ...stored,
+      eras: stored.eras?.map((era) => ({
+        ...era,
+        lisatiedot: [
+          { koodi: "20", osa: "", arvo: "old", nimi: null, jarjestys: 20 },
+        ],
+      })),
+    };
+    const draft = createAdminTrialEntryUpdateDraft(entry, current);
+    const row = draft.lisatiedotRows.find((item) => item.koodi === "20")!;
+    row.eraValues[2] = "2.5";
+    expect(toUpdateAdminTrialEntryRequest("event", entry, draft)).toMatchObject(
+      {
+        ok: true,
+        request: {
+          lisatiedotRows: [
+            { koodi: "20", eraValues: [{ era: 2, arvo: "2.5" }] },
+          ],
+        },
+      },
+    );
+  });
+
   it("keeps judge snapshots on a score correction", () => {
     const entry = {
       ...stored,
