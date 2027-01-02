@@ -38,8 +38,9 @@ pass-cli run --env-file "$AJOK_TEST_ENV_FILE" -- pnpm --filter @beagle/server te
 
 ## 2. Adapt [admin trial management](../features/admin-trial-management.md)
 
-The current form saves an empty event before asking for the dog. A season-long
-event needs its dog at the first commit.
+The two-step form now saves an event with its first result. Keep the
+creation change on the feature branch until the search, edit and delete
+changes below are complete and tested together.
 
 - **Trial type:** Choose “Normaali” or “Koko kauden koe” once, when creating
   the event. Remove the type selector from result creation and editing when

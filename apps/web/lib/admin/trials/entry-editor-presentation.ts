@@ -63,16 +63,11 @@ export function formatTrialEntrySummary(values: string[]): string {
     .join(" • ");
 }
 
-export function getTrialEntryFieldGroups(
-  fieldSet: ResultCreateFieldSet,
-  editing = false,
-) {
+export function getTrialEntryFieldGroups(fieldSet: ResultCreateFieldSet) {
   const entryGroups: Record<string, ResultCreateFieldSet["entryFields"]> = {};
   const eraGroups: Record<string, ResultCreateFieldSet["eraFields"]> = {};
   for (const group of fieldSet.presentationGroups) {
-    const fields = new Set(group.entryFields);
-    if (editing) fields.delete("koetyyppi");
-    entryGroups[group.id] = fields;
+    entryGroups[group.id] = new Set(group.entryFields);
     eraGroups[group.id] = new Set(group.eraFields);
   }
   return { entryGroups, eraGroups };

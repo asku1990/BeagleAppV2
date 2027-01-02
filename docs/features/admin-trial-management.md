@@ -12,7 +12,7 @@ the exact type in the same write and never rewrites it.
 Use the stored type, regardless of the event date. No separate creation flow
 or date cutoff is needed. Keep legacy import, statistics and `PK` rendering intact.
 
-## Combined creation (pending UI integration)
+## Combined creation
 
 `prepareAdminTrialAction` validates the event and returns the rule window for
 the result form without writing anything. For an occupied ordinary SKL ID it
@@ -28,7 +28,14 @@ events store the submitted ID in `kokoKaudenKoeSklId` and use the AJOK API's
 date and canonical registration key for both event and result. A duplicate
 returns `SEASON_TRIAL_CONFLICT`, `SKL_KOE_ID_CONFLICT` or
 `TRIAL_ENTRY_REGISTRATION_CONFLICT` without updating existing rows.
-The existing event-only form remains in use until the two-step UI is connected.
+The first step keeps event details locally. Returning from the result step
+retains the result draft. A changed event judge or number replaces the
+corresponding result default only if it still matches the previous default.
+A field-set change requires confirmation before discarding fields unavailable
+in the new period. Cancelling restores the date. A marker with an explicit
+zero keeps a three-way control when moving to the current period. The create
+form keeps values whose input kind changes and requires correction of invalid
+numeric values before submission, identifying the code and era.
 Release the new UI together with season event edit restrictions and atomic
 deletion of the event and its only result.
 
@@ -92,7 +99,8 @@ deletion of the event and its only result.
    `useAdminTrialEventQuery`, using only the `trialEventId` from its route.
 4. Event and result changes use admin Server Action mutations; the PDF action
    opens `/api/trials/[trialEntryId]/pdf` in a new tab.
-5. Successful event creation opens the first manual result form for the new event.
+5. Saving both steps opens the event workspace. For ordinary events the
+   administrator may instead continue to a fresh form for the next dog.
 6. Manual result creation validates and canonicalizes the typed registration,
    then atomically creates the entry, eras, and lisätiedot. A matching local
    `DogRegistration` links the dog; an unknown registration remains unlinked.
@@ -107,16 +115,17 @@ deletion of the event and its only result.
   selected dog rows (`entries[]`). It includes the event-owned
   `trialRuleWindowId`; clients must not recalculate the window from the date.
 - Event creation requires a positive `sklKoeId`, an ISO date, and a non-empty
-  place. Duplicate SKL IDs return `SKL_KOE_ID_CONFLICT`.
-- Manual result identity is `SKL:<sklKoeId>|REG:<canonicalRegistration>` and
+  place. Duplicate ordinary SKL IDs return `SKL_KOE_ID_CONFLICT`.
+- Ordinary result identity is `SKL:<sklKoeId>|REG:<canonicalRegistration>` and
   uses source `MANUAL_ADMIN`. Duplicate registration within an event returns
   `TRIAL_ENTRY_REGISTRATION_CONFLICT`.
 - Manual result writes require each normalized lisätieto `(koodi, osa)` pair
   to occur only once across the submitted matrix rows.
 - Result updates submit the full list of retained eras. Within each lisätieto
   row, an omitted era value preserves the stored cell; an explicit `arvo: null`
-  clears only that era's cell. The card editor's update model keeps the stored
-  trial type for every result and compares raw cell values before serialization.
+  clears only that era's cell. Result requests omit the type; supplying it is
+  rejected. The database reads the stored type during updates. The editor
+  compares raw cell values before serialization.
   An explicit `"0"` remains `"0"` even for a current-rule marker.
   Edited cells can supply their own `metadata` (`nimi`, `jarjestys`), including
   nulls. New cells use row defaults. The editor trims changed entry and era
@@ -178,7 +187,7 @@ deletion of the event and its only result.
 - Selected dog rows have PDF, edit, and result-delete actions.
 - A missing workspace event is shown explicitly and never falls back to a
   different event.
-- Deleting the final result leaves its event persisted and displays the valid
+- Deleting the final ordinary result leaves its event persisted and displays the valid
   empty-event state in the workspace.
 - Explicit event deletion is offered only for an empty event and is enforced
   by both the server and database write. Successful deletion returns to

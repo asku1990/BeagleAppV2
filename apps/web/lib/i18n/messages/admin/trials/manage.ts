@@ -47,10 +47,30 @@ export const fiAdminTrialsManageMessages = {
   "admin.trials.manage.workspace.retry": "Yritä uudelleen",
   "admin.trials.manage.create.action": "Luo tapahtuma",
   "admin.trials.manage.create.title": "Luo ajokoetapahtuma",
-  "admin.trials.manage.create.description":
-    "Tallenna tapahtuman perustiedot. Koirakohtaiset tulokset lisätään myöhemmin.",
-  "admin.trials.manage.create.save": "Luo tapahtuma",
-  "admin.trials.manage.create.saving": "Luodaan...",
+  "admin.trials.manage.create.description": "1/2 Kokeen tiedot",
+  "admin.trials.manage.create.type": "Koetyyppi",
+  "admin.trials.manage.create.normalHelp":
+    "Voit lisätä samaan kokeeseen useita koiria.",
+  "admin.trials.manage.create.seasonHelp":
+    "Kirjaa yksi koira ja sen suorituspäivä. Samaa myöntötunnusta voi käyttää uudelleen.",
+  "admin.trials.manage.create.grant": "SKL-myöntötunnus",
+  "admin.trials.manage.create.performanceDate": "Suorituspäivä",
+  "admin.trials.manage.create.next": "Jatka tulokseen",
+  "admin.trials.manage.create.open": "Avaa olemassa oleva koe",
+  "admin.trials.manage.create.first": "2/2 Ensimmäinen tulos",
+  "admin.trials.manage.create.back": "Muokkaa kokeen tietoja",
+  "admin.trials.manage.create.save": "Tallenna koe ja tulos",
+  "admin.trials.manage.create.another": "Tallenna ja lisää seuraava koira",
+  "admin.trials.manage.create.saving": "Tarkistetaan…",
+  "admin.trials.manage.create.seasonConflict":
+    "Koiralle on jo kirjattu koko kauden suoritus tälle päivälle.",
+  "admin.trials.manage.create.rulesChanged":
+    "Sääntökausi vaihtui. Tarkista kokeen tiedot ja tulos ennen tallennusta.",
+  "admin.trials.manage.create.switch": "Vaihda sääntökautta?",
+  "admin.trials.manage.create.switchCurrent":
+    "Uudella kaudella tie- ja estetyöskentely, metsästysinto ja kaudelta puuttuvat lisätiedot (kuten 25 ja 27 b–c) poistuvat luonnoksesta. Muut arvot säilyvät.",
+  "admin.trials.manage.create.switchLegacy":
+    "Vanhemman sääntökauden kentät tulevat näkyviin. Syötetyt arvot säilyvät. Tarkista lisätiedot.",
   "admin.trials.manage.create.cancel": "Peruuta",
   "admin.trials.manage.create.error": "Tapahtuman luominen epäonnistui.",
   "admin.trials.manage.create.conflict":
@@ -112,6 +132,10 @@ export const fiAdminTrialsManageMessages = {
   "admin.trials.manage.resultCreate.error.entry":
     "Tarkista tuloksen perustiedot.",
   "admin.trials.manage.resultCreate.error.eras": "Tarkista erien tiedot.",
+  "admin.trials.manage.resultCreate.validation.integer":
+    "Syötä lisätietoon kokonaisluku",
+  "admin.trials.manage.resultCreate.validation.decimal":
+    "Syötä lisätietoon numero",
   "admin.trials.manage.resultCreate.error.additionalInfo":
     "Tarkista lisätietojen arvot.",
   "admin.trials.manage.resultCreate.error.additionalInfoOrder":
@@ -202,7 +226,7 @@ export const fiAdminTrialsManageMessages = {
   "admin.trials.manage.eventModal.fields.ytKertomus": "YT kertomus",
   "admin.trials.manage.eventModal.fields.kennelpiiri": "Kennelpiiri",
   "admin.trials.manage.eventModal.fields.kennelpiirinro": "Kennelpiirin numero",
-  "admin.trials.manage.eventModal.fields.sklKoeId": "SKL koe ID",
+  "admin.trials.manage.eventModal.fields.sklKoeId": "SKL-tunnus",
   "admin.trials.manage.eventModal.validation.invalidDate":
     "Anna kelvollinen päivämäärä.",
   "admin.trials.manage.eventModal.validation.requiredPlace":
@@ -282,10 +306,30 @@ export const svAdminTrialsManageMessages = {
   "admin.trials.manage.workspace.retry": "Försök igen",
   "admin.trials.manage.create.action": "Skapa evenemang",
   "admin.trials.manage.create.title": "Skapa jaktprovsevenemang",
-  "admin.trials.manage.create.description":
-    "Spara evenemangets grunduppgifter. Hundspecifika resultat läggs till senare.",
-  "admin.trials.manage.create.save": "Skapa evenemang",
-  "admin.trials.manage.create.saving": "Skapar...",
+  "admin.trials.manage.create.description": "1/2 Provuppgifter",
+  "admin.trials.manage.create.type": "Provtyp",
+  "admin.trials.manage.create.normalHelp":
+    "Du kan lägga till flera hundar i samma prov.",
+  "admin.trials.manage.create.seasonHelp":
+    "Ange en hund och dess prestationsdatum. Samma tillståndsnummer kan användas flera gånger.",
+  "admin.trials.manage.create.grant": "SKL-tillståndsnummer",
+  "admin.trials.manage.create.performanceDate": "Prestationsdatum",
+  "admin.trials.manage.create.next": "Fortsätt till resultatet",
+  "admin.trials.manage.create.open": "Öppna befintligt prov",
+  "admin.trials.manage.create.first": "2/2 Första resultatet",
+  "admin.trials.manage.create.back": "Redigera provuppgifter",
+  "admin.trials.manage.create.save": "Spara prov och resultat",
+  "admin.trials.manage.create.another": "Spara och lägg till nästa hund",
+  "admin.trials.manage.create.saving": "Kontrollerar…",
+  "admin.trials.manage.create.seasonConflict":
+    "Hunden har redan ett säsongsprov det här datumet.",
+  "admin.trials.manage.create.rulesChanged":
+    "Regelperioden har ändrats. Kontrollera provet och resultatet innan du sparar.",
+  "admin.trials.manage.create.switch": "Byt regelperiod?",
+  "admin.trials.manage.create.switchCurrent":
+    "Väg- och hinderarbete, jaktlust och tilläggsuppgifter som saknas i den nya perioden (t.ex. 25 och 27 b–c) tas bort ur utkastet. Övriga värden bevaras.",
+  "admin.trials.manage.create.switchLegacy":
+    "Fälten för den äldre perioden visas. Inmatade värden bevaras. Kontrollera tilläggsuppgifterna.",
   "admin.trials.manage.create.cancel": "Avbryt",
   "admin.trials.manage.create.error": "Det gick inte att skapa evenemanget.",
   "admin.trials.manage.create.conflict":
@@ -349,6 +393,10 @@ export const svAdminTrialsManageMessages = {
     "Kontrollera resultatets grunduppgifter.",
   "admin.trials.manage.resultCreate.error.eras":
     "Kontrollera omgångarnas uppgifter.",
+  "admin.trials.manage.resultCreate.validation.integer":
+    "Ange ett heltal i tilläggsuppgiften",
+  "admin.trials.manage.resultCreate.validation.decimal":
+    "Ange ett tal i tilläggsuppgiften",
   "admin.trials.manage.resultCreate.error.additionalInfo":
     "Kontrollera tilläggsuppgifternas värden.",
   "admin.trials.manage.resultCreate.error.additionalInfoOrder":

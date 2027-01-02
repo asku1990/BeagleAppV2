@@ -13,26 +13,11 @@ export type CreateAdminTrialEventWriteRequestDb = {
   trialRuleWindowId: string | null;
 };
 
-export type CreateAdminTrialEventWriteResultDb = {
-  trialEventId: string;
-};
-
 export async function findAdminTrialBySklIdDb(sklKoeId: number) {
   return prisma.trialEvent.findUnique({
     where: { sklKoeId },
     select: { id: true },
   });
-}
-
-// Creates one canonical event without child result rows.
-export async function createAdminTrialEventWriteDb(
-  input: CreateAdminTrialEventWriteRequestDb,
-): Promise<CreateAdminTrialEventWriteResultDb> {
-  const created = await prisma.trialEvent.create({
-    data: trialEventData(input),
-    select: { id: true },
-  });
-  return { trialEventId: created.id };
 }
 
 export function trialEventData(input: CreateAdminTrialEventWriteRequestDb) {

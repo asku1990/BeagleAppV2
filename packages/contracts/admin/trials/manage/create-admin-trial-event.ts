@@ -7,9 +7,7 @@ export type PrepareAdminTrialRequest = {
 
 export type CreateAdminTrialWithEntryRequest = PrepareAdminTrialRequest & {
   expectedTrialRuleWindowId: string | null;
-  firstEntry: Omit<CreateAdminTrialEntryRequest, "trialEventId" | "entry"> & {
-    entry: Omit<CreateAdminTrialEntryRequest["entry"], "koetyyppi">;
-  };
+  firstEntry: Omit<CreateAdminTrialEntryRequest, "trialEventId">;
 };
 
 export type CreateAdminTrialEventRequest = {
@@ -22,8 +20,4 @@ export type CreateAdminTrialEventRequest = {
   kennelpiiri: string | null;
   kennelpiirinro: string | null;
   sklKoeId: number;
-};
-
-export type CreateAdminTrialEventResponse = {
-  trialEventId: string;
 };

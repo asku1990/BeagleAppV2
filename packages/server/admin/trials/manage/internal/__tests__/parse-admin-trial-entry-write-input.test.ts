@@ -7,7 +7,6 @@ function createInput(): AdminTrialEntryWriteData {
     entry: {
       koemaasto: " Forest ",
       koemuoto: " AJOK ",
-      koetyyppi: "NORMAL",
       ke: null,
       lk: null,
       award: null,
@@ -111,15 +110,15 @@ describe("parseAdminTrialEntryWriteInput", () => {
     });
   });
 
-  it("allows PITKAKOE only on edits", () => {
+  it("rejects a supplied type on both create and edit", () => {
     const input = createInput();
-    input.entry.koetyyppi = "PITKAKOE";
+    Object.assign(input.entry, { koetyyppi: "PITKAKOE" });
     expect(parseAdminTrialEntryWriteInput(input, { mode: "create" })).toEqual({
       ok: false,
       issue: { area: "entry", reason: "invalid_koetyyppi" },
     });
     expect(parseAdminTrialEntryWriteInput(input, { mode: "update" }).ok).toBe(
-      true,
+      false,
     );
   });
 

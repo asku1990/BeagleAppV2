@@ -10,7 +10,9 @@ vi.mock("@tanstack/react-query", () => ({
   useMutation,
   useQueryClient: () => ({ invalidateQueries }),
 }));
+const combined = vi.hoisted(() => vi.fn());
 vi.mock("@/app/actions/admin/trials/manage/create-admin-trial-entry", () => ({
+  createAdminTrialWithEntryAction: combined,
   createAdminTrialEntryAction: action,
 }));
 
@@ -37,6 +39,19 @@ describe("useCreateAdminTrialEntryMutation", () => {
       expect.objectContaining({ refetchType: "all" }),
     );
   });
+  it("uses only the combined action for the first dog and refreshes all roots", async () => {
+    const data = { trialEventId: "event", trialEntryId: "entry" };
+    combined.mockResolvedValueOnce({ hasError: false, data });
+    useCreateAdminTrialEntryMutation();
+    const options = useMutation.mock.calls[0][0];
+    const request = { firstEntry: {}, event: {}, koetyyppi: "NORMAL" };
+    await expect(options.mutationFn(request)).resolves.toEqual(data);
+    expect(combined).toHaveBeenCalledWith(request);
+    expect(action).not.toHaveBeenCalled();
+    await options.onSuccess();
+    expect(invalidateQueries).toHaveBeenCalledTimes(5);
+  });
+
   it("surfaces the stable action error code", async () => {
     action.mockResolvedValue({
       hasError: true,

@@ -26,7 +26,6 @@ export type AdminTrialEntryWriteValidationReason =
 export type AdminTrialEntryWriteValidationIssue =
   AdminTrialEntryValidationIssue;
 
-const VALID_KOETYYPIT = new Set(["NORMAL", "KOKOKAUDENKOE", "PITKAKOE"]);
 const VALID_HUOMAUTUKSET = new Set(["LUOPUI", "SULJETTU", "KESKEYTETTY"]);
 const MAX_DB_INT = 2_147_483_647;
 const MIN_DB_INT = -2_147_483_648;
@@ -100,10 +99,7 @@ export function parseAdminTrialEntryWriteInput(
   if (!hasWriteContainerShape(input)) {
     return failure("entry", "invalid_write_shape");
   }
-  if (
-    !VALID_KOETYYPIT.has(input.entry.koetyyppi) ||
-    (options.mode === "create" && input.entry.koetyyppi === "PITKAKOE")
-  ) {
+  if ("koetyyppi" in input.entry) {
     return failure("entry", "invalid_koetyyppi");
   }
   if (
@@ -216,7 +212,6 @@ export function parseAdminTrialEntryWriteInput(
       entry: {
         koemaasto: text(input.entry.koemaasto),
         koemuoto: text(input.entry.koemuoto),
-        koetyyppi: input.entry.koetyyppi,
         ke: text(input.entry.ke),
         lk: text(input.entry.lk),
         award: text(input.entry.award),

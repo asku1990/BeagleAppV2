@@ -64,7 +64,6 @@ describe("result create field registry", () => {
         entry: [
           "koemaasto",
           "koemuoto",
-          "koetyyppi",
           "lk",
           "omistajaSnapshot",
           "omistajanKotikuntaSnapshot",

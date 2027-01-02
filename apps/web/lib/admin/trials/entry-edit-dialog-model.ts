@@ -41,7 +41,6 @@ export type EraDraft = {
 export type EntryDraft = {
   koemaasto: string;
   koemuoto: string;
-  koetyyppi: "NORMAL" | "KOKOKAUDENKOE" | "PITKAKOE";
   ke: string;
   lk: string;
   award: string;
@@ -98,7 +97,6 @@ export function toEntryDraft(entry: AdminTrialEventEntry): EntryDraft {
   return {
     koemaasto: entry.koemaasto ?? "",
     koemuoto: entry.koemuoto ?? "",
-    koetyyppi: entry.koetyyppi,
     ke: entry.ke ?? "",
     lk: entry.lk ?? "",
     award: entry.award ?? "",

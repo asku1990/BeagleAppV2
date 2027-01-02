@@ -3,9 +3,13 @@
 import type {
   CreateAdminTrialEntryRequest,
   CreateAdminTrialEntryResponse,
+  CreateAdminTrialWithEntryRequest,
 } from "@beagle/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createAdminTrialEntryAction } from "@/app/actions/admin/trials/manage/create-admin-trial-entry";
+import {
+  createAdminTrialEntryAction,
+  createAdminTrialWithEntryAction,
+} from "@/app/actions/admin/trials/manage/create-admin-trial-entry";
 import { AdminMutationError } from "@/queries/admin/mutation-error";
 import { beagleDogsQueryKeyRoot } from "@/queries/public/beagle/dogs/profile/query-keys";
 import { beagleTrialsQueryKeyRoot } from "@/queries/public/beagle/trials/query-keys";
@@ -21,10 +25,13 @@ export function useCreateAdminTrialEntryMutation() {
   return useMutation<
     CreateAdminTrialEntryResponse,
     AdminMutationError,
-    CreateAdminTrialEntryRequest
+    CreateAdminTrialEntryRequest | CreateAdminTrialWithEntryRequest
   >({
     mutationFn: async (input) => {
-      const result = await createAdminTrialEntryAction(input);
+      const result =
+        "firstEntry" in input
+          ? await createAdminTrialWithEntryAction(input)
+          : await createAdminTrialEntryAction(input);
       if (result.hasError || !result.data) {
         throw new AdminMutationError(
           result.message ?? "Failed to create trial entry.",

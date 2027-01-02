@@ -83,10 +83,7 @@ export function AdminTrialEntryEditor({
   const displaySummary = (...values: string[]) =>
     formatTrialEntrySummary(values) ||
     t("admin.trials.manage.resultCreate.summary.empty");
-  const { entryGroups, eraGroups } = getTrialEntryFieldGroups(
-    fieldSet,
-    editing,
-  );
+  const { entryGroups, eraGroups } = getTrialEntryFieldGroups(fieldSet);
   const entryProps = {
     entryDraft: draft.entry,
     isPending,

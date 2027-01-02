@@ -61,7 +61,6 @@ describe("updateAdminTrialEntryWriteDb", () => {
       entry: {
         koemaasto: null,
         koemuoto: null,
-        koetyyppi: "NORMAL",
         ke: null,
         lk: null,
         award: null,
@@ -155,8 +154,8 @@ describe("updateAdminTrialEntryWriteDb", () => {
       await expect(updateAdminTrialEntryWriteDb(input)).resolves.toMatchObject({
         status: "updated",
       });
-      expect(trialEntryUpdateManyMock.mock.calls[0][0].where.koetyyppi).toBe(
-        "NORMAL",
+      expect(trialEntryUpdateManyMock.mock.calls[0][0].data).not.toHaveProperty(
+        "koetyyppi",
       );
       expect(trialEraDeleteManyMock).not.toHaveBeenCalled();
       expect(trialEraUpsertMock).toHaveBeenCalledTimes(numbers.length);
@@ -164,6 +163,10 @@ describe("updateAdminTrialEntryWriteDb", () => {
   );
 
   it("updates a historical entry without changing its type and syncs eras and lisatiedot", async () => {
+    findEntryMock.mockResolvedValueOnce({
+      koetyyppi: "PITKAKOE",
+      eras: [{ era: 1 }],
+    });
     trialEntryUpdateManyMock.mockResolvedValue({ count: 1 });
     trialEraUpsertMock
       .mockResolvedValueOnce({ id: "era-1", era: 1 })
@@ -176,7 +179,6 @@ describe("updateAdminTrialEntryWriteDb", () => {
         entry: {
           koemaasto: "Metsa",
           koemuoto: "AJOK",
-          koetyyppi: "PITKAKOE",
           ke: null,
           lk: null,
           award: null,
@@ -282,7 +284,6 @@ describe("updateAdminTrialEntryWriteDb", () => {
       entry: {
         koemaasto: "Metsa",
         koemuoto: "AJOK",
-        koetyyppi: "NORMAL",
         ke: null,
         lk: null,
         award: null,

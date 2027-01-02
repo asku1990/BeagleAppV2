@@ -32,20 +32,8 @@ function renderEditor(
   const fieldSet = resolveResultCreateFieldSet(windowId);
   const draft = createAdminTrialEntryCreateDraft(
     {
-      trialEventId: "event-1",
-      trialRuleWindowId: windowId,
-      eventDate: "2026-10-12",
-      eventPlace: "Oulu",
-      eventName: null,
-      jarjestaja: null,
       ylituomari: "Judge",
       ylituomariNumero: "123",
-      ytKertomus: null,
-      kennelpiiri: null,
-      kennelpiirinro: null,
-      sklKoeId: 456,
-      dogCount: 0,
-      entries: [],
     },
     fieldSet,
   );

@@ -31,7 +31,7 @@ Use this format for new entries:
 - Area: `apps/web/components/admin/trials/admin-trial-entry-editor.tsx`.
 - Issue: Static render tests miss the transition to the next dog.
 - Impact: Regressions in reset behavior may escape unit tests.
-- Suggested fix: Cover saving another dog in Playwright, including cleared fields and lisätiedot, only the basic card open, and no unsaved-change prompt.
+- Suggested fix: In Playwright, check that preview writes nothing, returning to event details preserves the first dog's draft, and saving opens the new event's next-dog form with cleared fields and lisätiedot, only the basic card open, and no unsaved-change prompt.
 - Trigger to revisit: When wiring the shared editor into the new trial workflow.
 
 ## 2026-12-23 - Split public trial clipboard helpers

@@ -22,7 +22,6 @@ export type {
   CreateAdminTrialEventRequest,
   PrepareAdminTrialRequest,
   CreateAdminTrialWithEntryRequest,
-  CreateAdminTrialEventResponse,
 } from "./create-admin-trial-event";
 export type {
   CreateAdminTrialEntryRequest,

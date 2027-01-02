@@ -5,6 +5,9 @@ import { buildTrialEntryIdentity } from "@db/trials/core/trial-entry-identity";
 import type { AdminTrialEntryWriteDataDb } from "./trial-entry-write";
 
 export type CreateAdminTrialEntryWriteRequestDb = AdminTrialEntryWriteDataDb & {
+  entry: AdminTrialEntryWriteDataDb["entry"] & {
+    koetyyppi: "NORMAL" | "KOKOKAUDENKOE";
+  };
   trialEventId: string;
   canonicalRegistrationNo: string;
 };
@@ -60,10 +63,10 @@ export async function createAdminTrialEntryWriteDb(
     return await prisma.$transaction(async (tx) => {
       const event = await tx.trialEvent.findUnique({
         where: { id: input.trialEventId },
-        select: { id: true, sklKoeId: true },
+        select: { id: true, sklKoeId: true, kokoKaudenKoeAvain: true },
       });
       if (!event) return { status: "event_not_found" } as const;
-      if (event.sklKoeId === null)
+      if (event.kokoKaudenKoeAvain || event.sklKoeId === null)
         return { status: "event_missing_skl_id" } as const;
       const yksilointiAvain = buildTrialEntryIdentity(
         event.sklKoeId,

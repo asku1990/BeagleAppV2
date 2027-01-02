@@ -20,6 +20,9 @@ import {
   getTrialEntryErrorCard,
   resolveResultCreateFieldSet,
   toCreateAdminTrialEntryRequest,
+  getAdminTrialEntryCreateHref,
+  type AdminTrialEntryDraft,
+  type PreparedTrial,
   type TrialEntryCardId,
 } from "@/lib/admin/trials";
 import {
@@ -102,40 +105,76 @@ function StateCard({
   );
 }
 
-function ResultCreateForm({
-  event,
-}: {
-  event: NonNullable<
-    ReturnType<typeof useAdminTrialEventQuery>["data"]
-  >["event"];
-}) {
+type ResultFormProps =
+  | {
+      event: NonNullable<
+        ReturnType<typeof useAdminTrialEventQuery>["data"]
+      >["event"];
+      creation?: never;
+    }
+  | {
+      creation: PreparedTrial;
+      onBack: (
+        draft: AdminTrialEntryDraft,
+        error?: "SKL_KOE_ID_CONFLICT" | "TRIAL_RULE_WINDOW_CHANGED",
+      ) => void;
+    };
+
+export function ResultCreateForm(props: ResultFormProps) {
+  const { creation } = props;
+  const event = creation ? creation.event : props.event;
+  const windowId = creation
+    ? creation.trialRuleWindowId
+    : props.event.trialRuleWindowId;
   const { t } = useI18n();
   const router = useRouter();
   const mutation = useCreateAdminTrialEntryMutation();
   const fieldSet = React.useMemo(
-    () => resolveResultCreateFieldSet(event.trialRuleWindowId),
-    [event.trialRuleWindowId],
+    () => resolveResultCreateFieldSet(windowId),
+    [windowId],
   );
   const initial = React.useMemo(
     () => createAdminTrialEntryCreateDraft(event, fieldSet),
     [event, fieldSet],
   );
-  const [draft, setDraft] = React.useState(initial);
+  const [draft, setDraft] = React.useState(creation?.draft ?? initial);
   const [openCards, setOpenCards] = React.useState<
     ReadonlySet<TrialEntryCardId>
   >(new Set(["basic"]));
   const [workspaceResetKey, setWorkspaceResetKey] = React.useState(0);
   const [errorText, setErrorText] = React.useState<string | null>(null);
   const submittingRef = React.useRef(false);
-  const dirty = !areAdminTrialEntryDraftsEqual(initial, draft);
+  const [leaving, setLeaving] = React.useState(false);
+  const disabled = mutation.isPending || leaving;
+  const dirty =
+    !leaving && (!!creation || !areAdminTrialEntryDraftsEqual(initial, draft));
   const guard = useUnsavedTrialEntryGuard(dirty);
-  const workspaceHref = getAdminTrialEventHref(event.trialEventId);
+  const workspaceHref = creation
+    ? getAdminTrialsHref()
+    : getAdminTrialEventHref(props.event.trialEventId);
+  const errorRef = React.useRef<HTMLParagraphElement>(null);
+  React.useEffect(() => {
+    errorRef.current?.focus();
+  }, [errorText]);
 
   async function submit(intent: SaveIntent) {
-    if (submittingRef.current || mutation.isPending) return;
+    if (submittingRef.current || disabled) return;
     setErrorText(null);
-    const parsed = toCreateAdminTrialEntryRequest(event.trialEventId, draft);
+    const parsed = toCreateAdminTrialEntryRequest(
+      creation ?? props.event.trialEventId,
+      draft,
+    );
     if (!parsed.ok) {
+      errorRef.current?.focus();
+      if (parsed.section === "additional") {
+        setOpenCards((current) => new Set([...current, "additional"]));
+        const label = t(
+          `admin.trials.manage.resultCreate.validation.${parsed.kind}`,
+        );
+        const era = t("admin.trials.manage.resultCreate.additional.era");
+        setErrorText(`${label}: ${parsed.code}, ${era} ${parsed.era}.`);
+        return;
+      }
       const card = getTrialEntryErrorCard(fieldSet, parsed);
       setOpenCards((current) => new Set([...current, card]));
       setErrorText(
@@ -147,18 +186,40 @@ function ResultCreateForm({
     }
     submittingRef.current = true;
     try {
-      await mutation.mutateAsync(parsed.request);
+      const saved = await mutation.mutateAsync(parsed.request);
       toast.success(t("admin.trials.manage.resultCreate.success"));
-      if (intent === "another") {
-        setDraft(createAdminTrialEntryCreateDraft(event, fieldSet));
-        setOpenCards(new Set(["basic"]));
-        setWorkspaceResetKey((current) => current + 1);
-      } else router.replace(workspaceHref);
+      if (creation || intent === "finish") {
+        setLeaving(true);
+        router.replace(
+          intent === "another"
+            ? getAdminTrialEntryCreateHref(saved.trialEventId)
+            : getAdminTrialEventHref(saved.trialEventId),
+        );
+        return;
+      }
+      setDraft(createAdminTrialEntryCreateDraft(event, fieldSet));
+      setOpenCards(new Set(["basic"]));
+      setWorkspaceResetKey((current) => current + 1);
+      submittingRef.current = false;
     } catch (error) {
+      submittingRef.current = false;
+      setLeaving(false);
       const code =
         error instanceof AdminMutationError ? error.errorCode : undefined;
       if (code === "UNAUTHENTICATED" || code === "FORBIDDEN") {
         router.refresh();
+        return;
+      }
+      if (
+        creation &&
+        (code === "TRIAL_RULE_WINDOW_CHANGED" || code === "SKL_KOE_ID_CONFLICT")
+      ) {
+        props.onBack(draft, code);
+        return;
+      }
+      if (code === "SEASON_TRIAL_CONFLICT") {
+        setOpenCards((current) => new Set([...current, "basic"]));
+        setErrorText(t("admin.trials.manage.create.seasonConflict"));
         return;
       }
       const map: Record<string, string> = {
@@ -198,8 +259,6 @@ function ResultCreateForm({
           ),
         );
       }
-    } finally {
-      submittingRef.current = false;
     }
   }
 
@@ -207,9 +266,25 @@ function ResultCreateForm({
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold">
-          {t("admin.trials.manage.resultCreate.title")}
+          {t(
+            creation
+              ? "admin.trials.manage.create.first"
+              : "admin.trials.manage.resultCreate.title",
+          )}
         </h1>
+        {creation && (
+          <Button
+            variant="link"
+            className="px-0"
+            disabled={disabled}
+            onClick={() => props.onBack(draft)}
+          >
+            ← {t("admin.trials.manage.create.back")}
+          </Button>
+        )}
         <p className="text-sm text-muted-foreground">
+          {creation &&
+            `${t(`admin.trials.manage.resultEdit.${creation.koetyyppi}`)} • `}
           {formatDateForFinland(event.eventDate)} • {event.eventPlace} • SKL{" "}
           {event.sklKoeId}
         </p>
@@ -226,6 +301,8 @@ function ResultCreateForm({
         <p
           className="text-sm text-destructive"
           role="alert"
+          ref={errorRef}
+          tabIndex={-1}
           aria-live="assertive"
         >
           {errorText}
@@ -238,27 +315,38 @@ function ResultCreateForm({
         fieldSet={fieldSet}
         openCards={openCards}
         setOpenCards={setOpenCards}
-        isPending={mutation.isPending}
+        isPending={disabled}
       />
       <Card>
         <CardContent className="p-5">
           <div className="flex flex-wrap gap-2">
+            {creation?.koetyyppi !== "KOKOKAUDENKOE" && (
+              <Button
+                variant={creation ? "outline" : "default"}
+                disabled={disabled}
+                onClick={() => void submit("another")}
+              >
+                {t(
+                  creation
+                    ? "admin.trials.manage.create.another"
+                    : "admin.trials.manage.resultCreate.saveAnother",
+                )}
+              </Button>
+            )}
             <Button
-              disabled={mutation.isPending}
-              onClick={() => void submit("another")}
-            >
-              {t("admin.trials.manage.resultCreate.saveAnother")}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={mutation.isPending}
+              variant={creation ? "default" : "outline"}
+              disabled={disabled}
               onClick={() => void submit("finish")}
             >
-              {t("admin.trials.manage.resultCreate.saveFinish")}
+              {t(
+                creation
+                  ? "admin.trials.manage.create.save"
+                  : "admin.trials.manage.resultCreate.saveFinish",
+              )}
             </Button>
             <Button
               variant="ghost"
-              disabled={mutation.isPending}
+              disabled={disabled}
               onClick={() =>
                 guard.requestLeave(() => router.replace(workspaceHref))
               }

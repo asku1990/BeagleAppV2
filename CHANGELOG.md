@@ -18,6 +18,7 @@ This project uses a user-facing changelog format.
 
 ### Changed
 
+- Ylläpidossa koetyyppi valitaan kokeen luonnissa. Koe ja ensimmäisen koiran tulos tallennetaan yhdessä. Koko kauden kokeessa jokainen suoritus kirjataan erikseen.
 - Pitkä koe säilyy historiatiedoissa. Uusia Pitkä koe -tuloksia ei voi enää lisätä ylläpidossa tai Koiratietokannan rajapinnan kautta.
 
 ### Fixed

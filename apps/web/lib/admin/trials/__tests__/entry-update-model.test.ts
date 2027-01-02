@@ -108,7 +108,6 @@ describe("trial entry update model", () => {
     (fields) => {
       const draft = createAdminTrialEntryUpdateDraft(stored, fields);
       draft.entry.points = "51,5";
-      draft.entry.koetyyppi = "NORMAL";
       expect(draft.lisatiedotRows).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -133,7 +132,7 @@ describe("trial entry update model", () => {
         ],
         lisatiedotRows: [],
       });
-      expect(result.request.entry.koetyyppi).toBe("PITKAKOE");
+      expect(result.request.entry).not.toHaveProperty("koetyyppi");
       expect(result.request.entry.huomautusTeksti).toBe("  ");
       expect(result.request.eras[0].huomautusTeksti).toBe("  Merkintä  ");
       expect(result.request.entry).not.toHaveProperty("dogId");
@@ -158,7 +157,6 @@ describe("trial entry update model", () => {
   it("preserves an explicit zero when editing a marker", () => {
     const entry = { ...stored, koetyyppi: "NORMAL" as const };
     const draft = createAdminTrialEntryUpdateDraft(entry, current);
-    draft.entry.koetyyppi = "KOKOKAUDENKOE";
     const marker = draft.lisatiedotRows.find((row) => row.koodi === "10")!;
     expect(marker.useSemanticControl).toBe(false);
     marker.eraValues[1] = "0";
@@ -166,7 +164,6 @@ describe("trial entry update model", () => {
       {
         ok: true,
         request: {
-          entry: { koetyyppi: "NORMAL" },
           lisatiedotRows: [{ koodi: "10", eraValues: [{ era: 1, arvo: "0" }] }],
         },
       },

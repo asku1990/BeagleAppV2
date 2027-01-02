@@ -1,5 +1,5 @@
 import type { AdminTrialEventDetails } from "@beagle/contracts";
-export { parseSklKoeIdDraft } from "@/lib/admin/trials/submit-admin-trial-event-creation";
+export { parseSklKoeIdDraft } from "@/lib/admin/trials/event-creation";
 
 export type TrialEventDraft = {
   eventDate: string;

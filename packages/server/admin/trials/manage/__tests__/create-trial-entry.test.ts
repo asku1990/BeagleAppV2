@@ -32,7 +32,6 @@ const input: CreateAdminTrialEntryRequest = {
   entry: {
     koemaasto: null,
     koemuoto: "AJOK",
-    koetyyppi: "NORMAL",
     ke: null,
     lk: null,
     award: null,
@@ -79,7 +78,7 @@ const input: CreateAdminTrialEntryRequest = {
 };
 
 describe("createAdminTrialWithEntry", () => {
-  const { koetyyppi, ...entry } = input.entry;
+  const { entry } = input;
   const request = {
     koetyyppi: "NORMAL" as const,
     event: {
@@ -103,13 +102,11 @@ describe("createAdminTrialWithEntry", () => {
   };
   beforeEach(() => {
     findEvent.mockReset().mockResolvedValue(null);
-    combined
-      .mockReset()
-      .mockResolvedValue({
-        status: "created",
-        trialEventId: "event",
-        trialEntryId: "entry",
-      });
+    combined.mockReset().mockResolvedValue({
+      status: "created",
+      trialEventId: "event",
+      trialEntryId: "entry",
+    });
     windows
       .mockReset()
       .mockResolvedValue([{ id: "current", fromYmd: 20260901, toYmd: null }]);
@@ -207,7 +204,12 @@ describe("createAdminTrialWithEntry", () => {
     { koetyyppi: "PITKAKOE" },
     { event: { ...request.event, sklKoeId: 0 } },
     { event: { ...request.event, eventDate: "bad" } },
-    { firstEntry: { ...request.firstEntry, entry: { ...entry, koetyyppi } } },
+    {
+      firstEntry: {
+        ...request.firstEntry,
+        entry: { ...entry, koetyyppi: "KOKOKAUDENKOE" },
+      },
+    },
     { firstEntry: { ...request.firstEntry, registrationNo: "" } },
     { firstEntry: { ...request.firstEntry, eras: [] } },
     { firstEntry: { ...request.firstEntry, lisatiedotRows: [null] } },
@@ -234,6 +236,16 @@ describe("createAdminTrialWithEntry", () => {
 });
 
 describe("createAdminTrialEntry", () => {
+  it("rejects a forged result type for an additional dog", async () => {
+    const forged = {
+      ...input,
+      entry: { ...input.entry, koetyyppi: "KOKOKAUDENKOE" },
+    };
+    await expect(createAdminTrialEntry(forged, admin)).resolves.toMatchObject({
+      status: 400,
+    });
+    expect(writeMock).not.toHaveBeenCalled();
+  });
   beforeEach(() => writeMock.mockReset());
 
   it("requires admin authorization", async () => {

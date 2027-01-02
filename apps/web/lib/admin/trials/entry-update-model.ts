@@ -79,7 +79,7 @@ export function toUpdateAdminTrialEntryRequest(
       trialEventId,
       trialEntryId: stored.trialId,
       preserveEraNumbers: hasIncompleteEras(eras),
-      entry: { ...entry, koetyyppi: stored.koetyyppi },
+      entry,
       eras,
       lisatiedotRows,
     },

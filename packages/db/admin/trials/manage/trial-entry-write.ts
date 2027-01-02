@@ -2,7 +2,6 @@ export type AdminTrialEntryWriteDataDb = {
   entry: {
     koemaasto: string | null;
     koemuoto: string | null;
-    koetyyppi: "NORMAL" | "KOKOKAUDENKOE" | "PITKAKOE";
     ke: string | null;
     lk: string | null;
     award: string | null;

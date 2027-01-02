@@ -2,9 +2,13 @@ import type {
   AdminTrialEventDetails,
   AdminTrialEventEntry,
   CreateAdminTrialEntryRequest,
+  CreateAdminTrialWithEntryRequest,
+  PrepareAdminTrialRequest,
 } from "@beagle/contracts";
 import {
   createEmptyEraDraft,
+  isValidOptionalDecimal,
+  isValidOptionalInteger,
   parseNullableString,
   toEntryDraft,
   toLisatietoRows,
@@ -17,11 +21,26 @@ import {
 import type { ResultCreateFieldSet } from "./result-create-field-registry";
 
 export type AdminTrialEntryCreateValidation =
-  | { ok: true; request: CreateAdminTrialEntryRequest }
+  | {
+      ok: true;
+      request: CreateAdminTrialEntryRequest | CreateAdminTrialWithEntryRequest;
+    }
   | { ok: false; section: "registration" }
+  | {
+      ok: false;
+      section: "additional";
+      code: string;
+      era: number;
+      kind: "integer" | "decimal";
+    }
   | TrialEntryValidationError;
 
-function emptyEntry(event: AdminTrialEventDetails): AdminTrialEventEntry {
+type JudgeDefaults = Pick<
+  AdminTrialEventDetails,
+  "ylituomari" | "ylituomariNumero"
+>;
+
+function emptyEntry(event: JudgeDefaults): AdminTrialEventEntry {
   return {
     trialId: "",
     dogId: null,
@@ -40,7 +59,7 @@ function emptyEntry(event: AdminTrialEventDetails): AdminTrialEventEntry {
 }
 
 export function createAdminTrialEntryCreateDraft(
-  event: AdminTrialEventDetails,
+  event: JudgeDefaults,
   fieldSet?: ResultCreateFieldSet,
 ): AdminTrialEntryDraft {
   const entry = emptyEntry(event);
@@ -54,17 +73,56 @@ export function createAdminTrialEntryCreateDraft(
 }
 
 export function toCreateAdminTrialEntryRequest(
-  trialEventId: string,
+  target:
+    | string
+    | (PrepareAdminTrialRequest & { trialRuleWindowId: string | null }),
   draft: AdminTrialEntryDraft,
 ): AdminTrialEntryCreateValidation {
+  const parsed = toFirstTrialEntry(draft);
+  if (!parsed.ok) return parsed;
+  if (typeof target === "string")
+    return { ok: true, request: { trialEventId: target, ...parsed.request } };
+  return {
+    ok: true,
+    request: {
+      event: target.event,
+      koetyyppi: target.koetyyppi,
+      expectedTrialRuleWindowId: target.trialRuleWindowId,
+      firstEntry: parsed.request,
+    },
+  };
+}
+
+function toFirstTrialEntry(
+  draft: AdminTrialEntryDraft,
+):
+  | { ok: true; request: Omit<CreateAdminTrialEntryRequest, "trialEventId"> }
+  | Exclude<AdminTrialEntryCreateValidation, { ok: true }> {
   if (!draft.registrationNo.trim())
     return { ok: false, section: "registration" };
   const parsed = parseTrialEntryFields(draft);
   if (!parsed.ok) return parsed;
+  // A date change can move free text into a numeric field without user input.
+  for (const row of draft.lisatiedotRows) {
+    const kind = row.inputKind;
+    if (kind !== "integer" && kind !== "decimal") continue;
+    const valid =
+      kind === "integer" ? isValidOptionalInteger : isValidOptionalDecimal;
+    for (const { era } of parsed.fields.eras) {
+      if (!valid(row.eraValues[era] ?? "")) {
+        return {
+          ok: false,
+          section: "additional",
+          code: row.koodi + row.osa,
+          era,
+          kind,
+        };
+      }
+    }
+  }
   return {
     ok: true,
     request: {
-      trialEventId,
       registrationNo: draft.registrationNo.trim(),
       ...parsed.fields,
       lisatiedotRows: draft.lisatiedotRows.flatMap((row) => {

@@ -20,7 +20,6 @@ export type AdminTrialEntryWriteFields = Pick<
   AdminTrialEventEntry,
   | "koemaasto"
   | "koemuoto"
-  | "koetyyppi"
   | "ke"
   | "lk"
   | "award"

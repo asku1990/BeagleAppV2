@@ -54,7 +54,7 @@ describe("useUpdateAdminTrialEntryMutation", () => {
     const input = {
       trialEventId: "event-1",
       trialEntryId: "entry-1",
-      entry: { koetyyppi: "NORMAL" },
+      entry: { points: 51 },
       eras: [{ era: 1 }],
       lisatiedotRows: [],
     };
@@ -84,7 +84,7 @@ describe("useUpdateAdminTrialEntryMutation", () => {
       options.mutationFn({
         trialEventId: "event-1",
         trialEntryId: "entry-1",
-        entry: { koetyyppi: "NORMAL" },
+        entry: { points: 51 },
         eras: [{ era: 1 }],
         lisatiedotRows: [],
       }),

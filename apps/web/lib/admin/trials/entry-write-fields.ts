@@ -95,7 +95,6 @@ export function parseTrialEntryFields(
       entry: {
         koemaasto: writeText(entry.koemaasto, stored?.koemaasto),
         koemuoto: writeText(entry.koemuoto, stored?.koemuoto),
-        koetyyppi: entry.koetyyppi,
         ke: writeText(entry.ke, stored?.ke),
         lk: writeText(entry.lk, stored?.lk),
         award: writeText(entry.award, stored?.award),

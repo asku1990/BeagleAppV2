@@ -231,13 +231,9 @@ describe.skipIf(!testUrl)("Koiratietokanta AJOK upsert in PostgreSQL", () => {
     const { createAdminTrialWithEntryDb } = await import("@beagle/db");
     const { parseAdminTrialEntryWriteInput } =
       await import("@server/admin/trials/manage/internal/parse-admin-trial-entry-write-input");
-    const parsed = parseAdminTrialEntryWriteInput(
-      {
-        ...firstEntry,
-        entry: { ...firstEntry.entry, koetyyppi: "NORMAL" },
-      },
-      { mode: "create" },
-    );
+    const parsed = parseAdminTrialEntryWriteInput(firstEntry, {
+      mode: "create",
+    });
     if (!parsed.ok) throw new Error(parsed.issue.reason);
     await expect(
       createAdminTrialWithEntryDb({
@@ -245,6 +241,7 @@ describe.skipIf(!testUrl)("Koiratietokanta AJOK upsert in PostgreSQL", () => {
         seasonKey: null,
         firstEntry: {
           ...parsed.data,
+          entry: { ...parsed.data.entry, koetyyppi: "NORMAL" },
           canonicalRegistrationNo: source.REKISTERINUMERO,
           eras: [...parsed.data.eras, ...parsed.data.eras],
         },

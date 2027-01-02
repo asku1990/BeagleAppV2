@@ -26,6 +26,7 @@ export async function updateAdminTrialEntryWriteDb(
     const stored = await tx.trialEntry.findFirst({
       where: target,
       select: {
+        koetyyppi: true,
         eras: { select: { era: true }, orderBy: { era: "asc" } },
       },
     });
@@ -48,7 +49,7 @@ export async function updateAdminTrialEntryWriteDb(
     const updated = await tx.trialEntry.updateMany({
       where: {
         ...target,
-        koetyyppi: input.entry.koetyyppi,
+        koetyyppi: stored.koetyyppi,
       },
       data: {
         koemaasto: input.entry.koemaasto,

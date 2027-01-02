@@ -311,7 +311,6 @@ export type {
   CreateAdminTrialEventRequest,
   PrepareAdminTrialRequest,
   CreateAdminTrialWithEntryRequest,
-  CreateAdminTrialEventResponse,
   CreateAdminTrialEntryRequest,
   CreateAdminTrialEntryResponse,
   AdminTrialEntryValidationIssue,

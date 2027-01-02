@@ -8,7 +8,6 @@ import { EntryMetaSection } from "../entry-meta-section";
 const entryDraft: EntryDraft = {
   koemaasto: "Ristijärvi",
   koemuoto: "AJOK",
-  koetyyppi: "NORMAL",
   ke: "P",
   lk: "VOI",
   award: "1",
@@ -37,16 +36,15 @@ const entryDraft: EntryDraft = {
 };
 
 describe("EntryMetaSection", () => {
-  it("locks the type of historical entries", () => {
+  it("leaves trial type selection to the event", () => {
     const html = renderToStaticMarkup(
       React.createElement(EntryMetaSection, {
-        entryDraft: { ...entryDraft, koetyyppi: "PITKAKOE" },
+        entryDraft,
         isPending: false,
         onChange: vi.fn(),
       }),
     );
-    expect(html).toMatch(/Koetyyppi<\/span><select[^>]*disabled/);
-    expect(html).toContain('value="PITKAKOE" selected');
+    expect(html).not.toContain("Koetyyppi");
   });
 
   it("renders PDF metadata and score fields", () => {

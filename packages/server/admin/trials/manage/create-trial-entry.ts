@@ -102,6 +102,7 @@ export async function createAdminTrialEntry(
       trialEventId,
       canonicalRegistrationNo: registrationNo,
       ...parsed.data,
+      entry: { ...parsed.data.entry, koetyyppi: "NORMAL" },
     });
     if (result.status === "event_not_found") {
       return {

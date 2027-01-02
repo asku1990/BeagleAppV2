@@ -205,7 +205,6 @@ export {
 export {
   getAdminTrialEventDetailsDb,
   searchAdminTrialsDb,
-  createAdminTrialEventWriteDb,
   findAdminTrialBySklIdDb,
   createAdminTrialWithEntryDb,
   createAdminTrialEntryWriteDb,
@@ -224,7 +223,6 @@ export {
   type AdminTrialEventSummaryDb,
   type AdminTrialEntryWriteDataDb,
   type CreateAdminTrialEventWriteRequestDb,
-  type CreateAdminTrialEventWriteResultDb,
   type CreateAdminTrialEntryWriteRequestDb,
   type CreateAdminTrialEntryWriteResultDb,
   type DeleteAdminTrialEventWriteRequestDb,

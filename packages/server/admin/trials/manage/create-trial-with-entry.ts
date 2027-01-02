@@ -91,21 +91,7 @@ export async function createAdminTrialWithEntry(
       "INVALID_REGISTRATION_NUMBER",
       "Registration number is invalid.",
     );
-  if (
-    !first.entry ||
-    typeof first.entry !== "object" ||
-    Array.isArray(first.entry) ||
-    "koetyyppi" in first.entry
-  )
-    return reject(
-      400,
-      "INVALID_TRIAL_ENTRY",
-      "Supply result fields without a trial type.",
-    );
-  const parsed = parseAdminTrialEntryWriteInput(
-    { ...first, entry: { ...first.entry, koetyyppi: input.koetyyppi } },
-    { mode: "create" },
-  );
+  const parsed = parseAdminTrialEntryWriteInput(first, { mode: "create" });
   if (!parsed.ok) {
     const code = {
       entry: "INVALID_TRIAL_ENTRY",
@@ -123,7 +109,11 @@ export async function createAdminTrialWithEntry(
     const result = await createAdminTrialWithEntryDb({
       event,
       seasonKey,
-      firstEntry: { ...parsed.data, canonicalRegistrationNo },
+      firstEntry: {
+        ...parsed.data,
+        canonicalRegistrationNo,
+        entry: { ...parsed.data.entry, koetyyppi: input.koetyyppi },
+      },
     });
     switch (result.status) {
       case "skl_conflict":

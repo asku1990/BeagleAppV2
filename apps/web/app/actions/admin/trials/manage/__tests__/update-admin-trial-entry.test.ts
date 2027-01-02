@@ -29,7 +29,6 @@ const payload = {
   entry: {
     koemaasto: null,
     koemuoto: "AJOK",
-    koetyyppi: "NORMAL" as const,
     ke: null,
     lk: null,
     award: null,
