@@ -25,6 +25,8 @@ export async function getAdminTrialEventDetailsDb(
       id: true,
       trialRuleWindowId: true,
       sklKoeId: true,
+      kokoKaudenKoeSklId: true,
+      kokoKaudenKoeAvain: true,
       koepaiva: true,
       koekunta: true,
       jarjestaja: true,
@@ -118,6 +120,8 @@ export async function getAdminTrialEventDetailsDb(
 
   return {
     trialEventId: row.id,
+    kokoKaudenKoeAvain: row.kokoKaudenKoeAvain,
+    kokoKaudenKoeSklId: row.kokoKaudenKoeSklId,
     trialRuleWindowId: row.trialRuleWindowId,
     eventDate: row.koepaiva,
     eventPlace: row.koekunta,

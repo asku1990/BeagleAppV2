@@ -7,7 +7,7 @@ export const fiAdminTrialsManageMessages = {
     "Hae ja selaa tapahtumia sekä niiden koirarivejä read-only-näkymässä.",
   "admin.trials.manage.countSuffix": "tulosta",
   "admin.trials.manage.filters.placeholder":
-    "Hae tapahtumaa, koiraa tai rekisterinumeroa paikalla, järjestäjällä, tuomarilla tai SKL-koeavaimella",
+    "Hae paikalla, järjestäjällä, tuomarilla, koiralla, rekisterinumerolla tai SKL- tai myöntötunnuksella",
   "admin.trials.manage.filters.aria": "Hae ajokoetapahtumia",
   "admin.trials.manage.filters.sort.label": "Lajittelu",
   "admin.trials.manage.filters.sort.dateDesc": "Uusin ensin",
@@ -75,7 +75,11 @@ export const fiAdminTrialsManageMessages = {
   "admin.trials.manage.create.error": "Tapahtuman luominen epäonnistui.",
   "admin.trials.manage.create.conflict":
     "Annettu SKL koe ID kuuluu jo toiselle tapahtumalle.",
-  "admin.trials.manage.resultCreate.action": "Lisää tulos",
+  "admin.trials.manage.resultCreate.action": "Lisää koira",
+  "admin.trials.manage.resultCreate.seasonFull":
+    "Koko kauden kokeeseen voi kirjata vain yhden koiran. Luo uusi koe seuraavaa suoritusta varten.",
+  "admin.trials.manage.selected.actions.delete.season":
+    "Koiran tulos ja sen koetapahtuma poistetaan pysyvästi. Muut saman myöntötunnuksen suoritukset säilyvät.",
   "admin.trials.manage.resultCreate.title": "Lisää koetulos",
   "admin.trials.manage.resultCreate.loading": "Ladataan tapahtumaa...",
   "admin.trials.manage.resultCreate.loadError":
@@ -220,7 +224,7 @@ export const fiAdminTrialsManageMessages = {
   "admin.trials.manage.eventModal.fields.jarjestaja": "Järjestäjä",
   "admin.trials.manage.eventModal.fields.ylituomari": "Ylituomari",
   "admin.trials.manage.eventModal.fields.ylituomariHelp":
-    "Tallennus päivittää ylituomarin kaikille tapahtuman koirariveille. Yksittäisen koiran poikkeavan tuomarin voi muuttaa koerivin tiedoista.",
+    "Jos muutat ylituomarin nimeä tai numeroa, molemmat tiedot päivittyvät kaikille kokeen koirille. Koirakohtaisen poikkeuksen voi kirjata tulosta muokkaamalla.",
   "admin.trials.manage.eventModal.fields.ylituomariNumero":
     "Ylituomarin numero",
   "admin.trials.manage.eventModal.fields.ytKertomus": "YT kertomus",
@@ -265,7 +269,7 @@ export const svAdminTrialsManageMessages = {
     "Sök och bläddra evenemang och deras hundrader i en read-only-vy.",
   "admin.trials.manage.countSuffix": "resultat",
   "admin.trials.manage.filters.placeholder":
-    "Sök evenemang, hund eller registreringsnummer via plats, arrangör, domare eller SKL-provnyckel",
+    "Sök på plats, arrangör, domare, hund, registreringsnummer, SKL-ID eller tillståndsnummer",
   "admin.trials.manage.filters.aria": "Sök jaktprovsevenemang",
   "admin.trials.manage.filters.sort.label": "Sortering",
   "admin.trials.manage.filters.sort.dateDesc": "Nyaste först",
@@ -334,7 +338,11 @@ export const svAdminTrialsManageMessages = {
   "admin.trials.manage.create.error": "Det gick inte att skapa evenemanget.",
   "admin.trials.manage.create.conflict":
     "Det angivna SKL prov-ID:t används redan av ett annat evenemang.",
-  "admin.trials.manage.resultCreate.action": "Lägg till resultat",
+  "admin.trials.manage.resultCreate.action": "Lägg till hund",
+  "admin.trials.manage.resultCreate.seasonFull":
+    "Ett säsongsprov kan bara ha en hund. Skapa ett nytt prov för nästa prestation.",
+  "admin.trials.manage.selected.actions.delete.season":
+    "Hundens resultat och provet raderas permanent. Övriga prestationer med samma tillståndsnummer bevaras.",
   "admin.trials.manage.resultCreate.title": "Lägg till provresultat",
   "admin.trials.manage.resultCreate.loading": "Laddar evenemanget...",
   "admin.trials.manage.resultCreate.loadError":
@@ -480,7 +488,7 @@ export const svAdminTrialsManageMessages = {
   "admin.trials.manage.eventModal.fields.jarjestaja": "Arrangör",
   "admin.trials.manage.eventModal.fields.ylituomari": "Överdomare",
   "admin.trials.manage.eventModal.fields.ylituomariHelp":
-    "När du sparar uppdateras överdomaren för alla hundrader i evenemanget. En avvikande domare för en enskild hund kan ändras i provradens uppgifter.",
+    "Om du ändrar överdomarens namn eller nummer uppdateras båda uppgifterna för alla hundar i provet. Du kan ange en annan domare för en enskild hund genom att redigera resultatet.",
   "admin.trials.manage.eventModal.fields.ylituomariNumero": "Överdomarnummer",
   "admin.trials.manage.eventModal.fields.ytKertomus": "ÖD berättelse",
   "admin.trials.manage.eventModal.fields.kennelpiiri": "Kenneldistrikt",

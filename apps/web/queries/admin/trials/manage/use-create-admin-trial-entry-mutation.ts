@@ -11,13 +11,7 @@ import {
   createAdminTrialWithEntryAction,
 } from "@/app/actions/admin/trials/manage/create-admin-trial-entry";
 import { AdminMutationError } from "@/queries/admin/mutation-error";
-import { beagleDogsQueryKeyRoot } from "@/queries/public/beagle/dogs/profile/query-keys";
-import { beagleTrialsQueryKeyRoot } from "@/queries/public/beagle/trials/query-keys";
-import { homeStatisticsQueryKey } from "@/queries/public/home/statistics/query-keys";
-import {
-  adminTrialEventQueryKeyRoot,
-  adminTrialEventsQueryKeyRoot,
-} from "./query-keys";
+import { invalidateTrialQueries } from "./invalidate-trial-queries";
 
 export function useCreateAdminTrialEntryMutation() {
   const queryClient = useQueryClient();
@@ -41,29 +35,6 @@ export function useCreateAdminTrialEntryMutation() {
       }
       return result.data;
     },
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: adminTrialEventsQueryKeyRoot,
-          refetchType: "all",
-        }),
-        queryClient.invalidateQueries({
-          queryKey: adminTrialEventQueryKeyRoot,
-          refetchType: "all",
-        }),
-        queryClient.invalidateQueries({
-          queryKey: beagleTrialsQueryKeyRoot,
-          refetchType: "all",
-        }),
-        queryClient.invalidateQueries({
-          queryKey: beagleDogsQueryKeyRoot,
-          refetchType: "all",
-        }),
-        queryClient.invalidateQueries({
-          queryKey: homeStatisticsQueryKey,
-          refetchType: "all",
-        }),
-      ]);
-    },
+    onSuccess: () => invalidateTrialQueries(queryClient, "all"),
   });
 }

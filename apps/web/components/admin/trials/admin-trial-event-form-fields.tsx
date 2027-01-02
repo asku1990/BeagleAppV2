@@ -11,6 +11,7 @@ type AdminTrialEventFormFieldsProps = {
   showJudgeUpdateHelp?: boolean;
   requireSklKoeId?: boolean;
   season?: boolean;
+  lockIdentity?: boolean;
 };
 
 export function AdminTrialEventFormFields({
@@ -20,6 +21,7 @@ export function AdminTrialEventFormFields({
   showJudgeUpdateHelp = false,
   requireSklKoeId = false,
   season = false,
+  lockIdentity = false,
 }: AdminTrialEventFormFieldsProps) {
   const { t } = useI18n();
 
@@ -43,6 +45,7 @@ export function AdminTrialEventFormFields({
         <Input
           inputMode="numeric"
           value={draft.sklKoeId}
+          readOnly={lockIdentity}
           disabled={disabled}
           required={requireSklKoeId}
           onChange={(event) => setField("sklKoeId", event.target.value)}
@@ -58,6 +61,7 @@ export function AdminTrialEventFormFields({
         </span>
         <Input
           type="date"
+          readOnly={lockIdentity}
           value={draft.eventDate}
           disabled={disabled}
           required

@@ -201,6 +201,46 @@ describe.skipIf(!testUrl)("Koiratietokanta AJOK upsert in PostgreSQL", () => {
     };
   }
 
+  it("finds all same-grant performances and deletes only the selected event and result", async () => {
+    const { deleteAdminTrialEntry } =
+      await import("@server/admin/trials/manage");
+    const { searchAdminTrialsDb } = await import("@beagle/db");
+    const { admin, source } = await adminFixture();
+    const first = savedIds(await submit(source), 201);
+    const second = savedIds(
+      await submit({ ...source, REKISTERINUMERO: payload().REKISTERINUMERO }),
+      201,
+    );
+    const third = savedIds(
+      await submit({ ...source, Koepvm: "2026-03-02" }),
+      201,
+    );
+    async function matchingEvents() {
+      const { items } = await searchAdminTrialsDb({
+        query: String(source.SKLid),
+      });
+      return items
+        .filter((item) => item.kokoKaudenKoeSklId === source.SKLid)
+        .map((item) => item.trialEventId)
+        .sort();
+    }
+    expect(await matchingEvents()).toEqual(
+      [first.trialEventId, second.trialEventId, third.trialEventId].sort(),
+    );
+    await expect(deleteAdminTrialEntry(first, admin)).resolves.toMatchObject({
+      body: { ok: true, data: { deletedTrialEvent: true } },
+    });
+    expect(await matchingEvents()).toEqual(
+      [second.trialEventId, third.trialEventId].sort(),
+    );
+    expect(
+      await prisma.trialEvent.findUnique({ where: { id: first.trialEventId } }),
+    ).toBeNull();
+    expect(
+      await prisma.trialEntry.findUnique({ where: { id: first.trialEntryId } }),
+    ).toBeNull();
+  });
+
   it("accepts one concurrent admin creation and lets the API update the same performance", async () => {
     const { createAdminTrialWithEntry } =
       await import("@server/admin/trials/manage");

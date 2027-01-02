@@ -60,9 +60,41 @@ export async function updateAdminTrialEvent(
     };
   }
 
-  const parsed = parseAdminTrialEventWriteInput(input, {
-    requireSklKoeId: false,
-  });
+  const updateJudge =
+    input.ylituomari !== undefined || input.ylituomariNumero !== undefined;
+  if (
+    updateJudge &&
+    ![input.ylituomari, input.ylituomariNumero].every(
+      (value) => value === null || typeof value === "string",
+    )
+  ) {
+    log.warn(
+      {
+        event: "invalid_trial_judge",
+        status: 400,
+        durationMs: Date.now() - startedAt,
+      },
+      "Incomplete judge update rejected",
+    );
+    return {
+      status: 400,
+      body: {
+        ok: false,
+        code: "INVALID_TRIAL_JUDGE",
+        error: "Supply both judge fields together.",
+      },
+    };
+  }
+  const parsed = parseAdminTrialEventWriteInput(
+    {
+      ...input,
+      ylituomari: input.ylituomari ?? null,
+      ylituomariNumero: input.ylituomariNumero ?? null,
+    },
+    {
+      requireSklKoeId: false,
+    },
+  );
   if (!parsed.ok) {
     log.warn(
       {
@@ -111,14 +143,32 @@ export async function updateAdminTrialEvent(
       eventDate,
       eventPlace,
       jarjestaja,
-      ylituomari,
-      ylituomariNumero,
+      ...(updateJudge && { ylituomari, ylituomariNumero }),
       ytKertomus,
       kennelpiiri,
       kennelpiirinro,
       sklKoeId,
     });
 
+    if (result.status === "identity_changed") {
+      log.warn(
+        {
+          event: "trial_event_identity_locked",
+          trialEventId,
+          status: 409,
+          durationMs: Date.now() - startedAt,
+        },
+        "Trial event identity change rejected",
+      );
+      return {
+        status: 409,
+        body: {
+          ok: false,
+          code: "TRIAL_EVENT_IDENTITY_LOCKED",
+          error: "Trial date and SKL ID are locked.",
+        },
+      };
+    }
     if (result.status === "not_found") {
       log.warn(
         {

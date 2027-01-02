@@ -67,10 +67,14 @@ export function AdminTrialEntryCreatePageClient({
       />
     );
   }
-  if (event.sklKoeId === null) {
+  if (event.season || event.sklKoeId === null) {
     return (
       <StateCard
-        message={t("admin.trials.manage.resultCreate.missingSklId")}
+        message={t(
+          event.season
+            ? "admin.trials.manage.resultCreate.seasonFull"
+            : "admin.trials.manage.resultCreate.missingSklId",
+        )}
         action={() => router.replace(getAdminTrialEventHref(trialEventId))}
         actionLabel={t("admin.trials.manage.resultCreate.backToWorkspace")}
       />

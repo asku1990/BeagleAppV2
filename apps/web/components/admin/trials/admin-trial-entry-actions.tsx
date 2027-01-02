@@ -12,6 +12,7 @@ import { getTrialPdfPageHref } from "@/lib/public/beagle/trials";
 import { useDeleteAdminTrialEntryMutation } from "@/queries/admin/trials";
 
 type AdminTrialEntryActionsProps = {
+  season?: boolean;
   trialEventId: string;
   trialEntryId: string;
   dogName: string;
@@ -23,6 +24,7 @@ type AdminTrialEntryActionsProps = {
 };
 
 export function AdminTrialEntryActions({
+  season = false,
   trialEventId,
   trialEntryId,
   dogName,
@@ -44,7 +46,7 @@ export function AdminTrialEntryActions({
     const eventNameLabel = eventName?.trim() || null;
     const confirmed = window.confirm(
       `${t("admin.trials.manage.selected.actions.delete.confirmTitle")}\n\n` +
-        `${t("admin.trials.manage.selected.actions.delete.confirmBody")}\n\n` +
+        `${t(season ? "admin.trials.manage.selected.actions.delete.season" : "admin.trials.manage.selected.actions.delete.confirmBody")}\n\n` +
         `${t("admin.trials.manage.selected.actions.delete.confirmDog")}: ${resolvedDogName}\n` +
         `${t("admin.trials.manage.selected.actions.delete.confirmRegistration")}: ${resolvedRegistrationNo}\n` +
         `${t("admin.trials.manage.selected.actions.delete.confirmEvent")}: ${eventDateLabel} • ${eventPlaceLabel}${eventNameLabel ? ` • ${eventNameLabel}` : ""}`,

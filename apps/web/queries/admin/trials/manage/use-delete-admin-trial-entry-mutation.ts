@@ -6,12 +6,8 @@ import type {
 } from "@beagle/contracts";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { deleteAdminTrialEntryAction } from "@/app/actions/admin/trials/manage/delete-admin-trial-entry";
-import { beagleTrialsQueryKeyRoot } from "@/queries/public/beagle/trials/query-keys";
+import { invalidateTrialQueries } from "./invalidate-trial-queries";
 import { AdminMutationError } from "@/queries/admin/mutation-error";
-import {
-  adminTrialEventQueryKeyRoot,
-  adminTrialEventsQueryKeyRoot,
-} from "./query-keys";
 
 export function useDeleteAdminTrialEntryMutation() {
   const queryClient = useQueryClient();
@@ -32,16 +28,10 @@ export function useDeleteAdminTrialEntryMutation() {
 
       return result.data;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: adminTrialEventsQueryKeyRoot,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: adminTrialEventQueryKeyRoot,
-      });
-      await queryClient.invalidateQueries({
-        queryKey: beagleTrialsQueryKeyRoot,
-      });
-    },
+    onSuccess: (result) =>
+      invalidateTrialQueries(
+        queryClient,
+        result.deletedTrialEvent ? "event-deleted" : undefined,
+      ),
   });
 }

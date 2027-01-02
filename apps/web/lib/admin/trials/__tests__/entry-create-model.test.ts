@@ -19,6 +19,8 @@ const event: AdminTrialEventDetails = {
   kennelpiiri: null,
   kennelpiirinro: null,
   sklKoeId: 456,
+  trialTypes: ["NORMAL"],
+  season: null,
   dogCount: 0,
   entries: [],
 };

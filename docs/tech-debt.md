@@ -26,6 +26,14 @@ Use this format for new entries:
 
 ## Entries
 
+## 2027-01-02 - Ordinary AJOK date corrections through Koiratietokanta
+
+- Area: `packages/db/trials/integrations/koiratietokanta/internal/upsert-ajok-event.ts`.
+- Issue: The admin date lock does not cover ordinary API upserts by SKL ID.
+- Impact: Incoming data can change the date for all results in the event.
+- Suggested fix: Agree with the integration owner whether a different date is a correction or a conflict before changing the API contract.
+- Trigger to revisit: Defining a correction workflow for locked identifiers.
+
 ## 2026-12-31 - AJOK entry editor interactions
 
 - Area: `apps/web/components/admin/trials/admin-trial-entry-editor.tsx`.

@@ -95,8 +95,15 @@ export function AdminTrialSelectedEventPanel({
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="text-sm font-medium">
-                    {formatDateForFinland(selectedEvent.eventDate)} •{" "}
+                    {selectedEvent.trialTypes
+                      .map((type) =>
+                        t(`admin.trials.manage.resultEdit.${type}`),
+                      )
+                      .join(" / ")}{" "}
+                    • {formatDateForFinland(selectedEvent.eventDate)} •{" "}
                     {selectedEvent.eventPlace}
+                    {selectedEvent.season &&
+                      ` • ${selectedEvent.season.registrationNo}`}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {showDash(selectedEvent.eventName)} •{" "}
@@ -120,12 +127,15 @@ export function AdminTrialSelectedEventPanel({
                       : {showDash(selectedEvent.ylituomariNumero)}
                     </p>
                     <p>
-                      {t("admin.trials.manage.eventModal.fields.sklKoeId")}:{" "}
-                      {showDash(
-                        selectedEvent.sklKoeId === null
-                          ? null
-                          : String(selectedEvent.sklKoeId),
+                      {t(
+                        selectedEvent.season
+                          ? "admin.trials.manage.create.grant"
+                          : "admin.trials.manage.eventModal.fields.sklKoeId",
                       )}
+                      :{" "}
+                      {selectedEvent.season?.grantId ??
+                        selectedEvent.sklKoeId ??
+                        "–"}
                     </p>
                     <p>
                       {t("admin.trials.manage.eventModal.fields.kennelpiiri")}:{" "}
@@ -144,7 +154,9 @@ export function AdminTrialSelectedEventPanel({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {createEntryHref ? (
+                  {createEntryHref &&
+                  !selectedEvent.season &&
+                  selectedEvent.sklKoeId !== null ? (
                     <Button asChild>
                       <Link href={createEntryHref}>
                         {t("admin.trials.manage.resultCreate.action")}
@@ -172,6 +184,7 @@ export function AdminTrialSelectedEventPanel({
               </div>
             </div>
             <SelectedEventEntries
+              season={!!selectedEvent.season}
               eventJudge={selectedEvent.ylituomari}
               trialEventId={selectedEvent.trialEventId}
               eventDate={selectedEvent.eventDate}
@@ -202,6 +215,7 @@ export function AdminTrialSelectedEventPanel({
 }
 
 function SelectedEventEntries({
+  season,
   eventJudge,
   trialEventId,
   eventDate,
@@ -216,6 +230,7 @@ function SelectedEventEntries({
   eventName: string | null;
   entries: AdminTrialEventEntry[];
   eventJudge: string | null;
+  season: boolean;
   onDeletedTrialEvent: (deletedTrialEventId: string) => void;
 }) {
   const { t } = useI18n();
@@ -274,6 +289,7 @@ function SelectedEventEntries({
                 </td>
                 <td className="px-2 py-2">
                   <AdminTrialEntryActions
+                    season={season}
                     trialEventId={trialEventId}
                     trialEntryId={entry.trialId}
                     dogName={entry.dogName}
@@ -324,6 +340,7 @@ function SelectedEventEntries({
               {showDash(entry.judge || eventJudge)}
             </p>
             <AdminTrialEntryActions
+              season={season}
               trialEventId={trialEventId}
               trialEntryId={entry.trialId}
               dogName={entry.dogName}

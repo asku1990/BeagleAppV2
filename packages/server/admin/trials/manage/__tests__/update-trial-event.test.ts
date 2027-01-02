@@ -169,6 +169,64 @@ describe("updateAdminTrialEvent", () => {
     });
   });
 
+  it("omits untouched judges and rejects partial judge changes", async () => {
+    const admin = {
+      id: "u_1",
+      email: "admin@example.com",
+      username: null,
+      role: "ADMIN" as const,
+    };
+    const input = {
+      trialEventId: "event-1",
+      eventDate: "2026-04-14",
+      eventPlace: "Helsinki",
+      jarjestaja: null,
+      ytKertomus: null,
+      kennelpiiri: null,
+      kennelpiirinro: null,
+      sklKoeId: null,
+    };
+    updateAdminTrialEventWriteDbMock.mockResolvedValue({
+      status: "updated",
+      trialEventId: "event-1",
+    });
+    expect((await updateAdminTrialEvent(input, admin)).status).toBe(200);
+    expect(
+      updateAdminTrialEventWriteDbMock.mock.calls[0][0],
+    ).not.toHaveProperty("ylituomari");
+    const partial = await updateAdminTrialEvent(
+      { ...input, ylituomari: "Judge" },
+      admin,
+    );
+    expect(partial.status).toBe(400);
+    expect(updateAdminTrialEventWriteDbMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects changes to the stored event identity", async () => {
+    updateAdminTrialEventWriteDbMock.mockResolvedValue({
+      status: "identity_changed",
+    });
+    const result = await updateAdminTrialEvent(
+      {
+        trialEventId: "event-1",
+        eventDate: "2026-04-14",
+        eventPlace: "Helsinki",
+        jarjestaja: null,
+        ylituomari: null,
+        ylituomariNumero: null,
+        ytKertomus: null,
+        kennelpiiri: null,
+        kennelpiirinro: null,
+        sklKoeId: 321,
+      },
+      { id: "u_1", email: "admin@example.com", username: null, role: "ADMIN" },
+    );
+    expect(result).toMatchObject({
+      status: 409,
+      body: { code: "TRIAL_EVENT_IDENTITY_LOCKED" },
+    });
+  });
+
   it("returns 404 when db reports not_found", async () => {
     updateAdminTrialEventWriteDbMock.mockResolvedValue({ status: "not_found" });
 

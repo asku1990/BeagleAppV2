@@ -36,8 +36,26 @@ in the new period. Cancelling restores the date. A marker with an explicit
 zero keeps a three-way control when moving to the current period. The create
 form keeps values whose input kind changes and requires correction of invalid
 numeric values before submission, identifying the code and era.
-Release the new UI together with season event edit restrictions and atomic
-deletion of the event and its only result.
+
+## Event management
+
+- Numeric searches match both the ordinary SKL ID and the season grant ID.
+  Each result in the event list opens by event ID. `trialTypes` lists the
+  stored types, including mixed historical data. Empty events default to normal.
+- Only an event with a performance key has a `season` object containing the
+  grant and registration number. Neither a missing ordinary ID nor an imported
+  season result alone enables single-performance behavior.
+- All saved dates and identifiers are read-only, including on empty events.
+  Updates use the date and ordinary SKL ID as preconditions. A mismatch returns
+  `TRIAL_EVENT_IDENTITY_LOCKED`. A grant is never submitted as an ordinary ID.
+  Changing the event judge or number replaces the judge details on every
+  result. Other metadata edits omit both judge fields to preserve individual
+  overrides and recent judge changes. The date lock applies to admin writes;
+  ordinary Koiratietokanta upserts still update event metadata including the date.
+- A keyed event has no add-dog action. On confirmation, the transaction
+  deletes the parent scoped by event and result IDs, cascading to its sole
+  result. This follows the API lock order (event before result). The response
+  sets `deletedTrialEvent` and the workspace returns to the list.
 
 ## Primary purpose
 
@@ -162,7 +180,7 @@ deletion of the event and its only result.
 - Event rows/cards open the exact event workspace; the index does not
   auto-select an event or render event details inline.
 - The workspace's selected-event header has the event edit action.
-- The event workspace links to the full-page result form. Dirty result forms
+- Ordinary events with an SKL ID link to the full-page result form. Dirty result forms
   confirm internal navigation and use native unload protection for refresh or
   close. Browser Back leaves the form without application confirmation because
   the App Router has no reliable asynchronous route-blocking hook.

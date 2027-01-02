@@ -6,8 +6,8 @@ export type UpdateAdminTrialEventWriteRequestDb = {
   eventDate: Date;
   eventPlace: string;
   jarjestaja: string | null;
-  ylituomari: string | null;
-  ylituomariNumero: string | null;
+  ylituomari?: string | null;
+  ylituomariNumero?: string | null;
   ytKertomus: string | null;
   kennelpiiri: string | null;
   kennelpiirinro: string | null;
@@ -16,43 +16,55 @@ export type UpdateAdminTrialEventWriteRequestDb = {
 
 export type UpdateAdminTrialEventWriteResultDb =
   | { status: "not_found" }
+  | { status: "identity_changed" }
   | { status: "updated"; trialEventId: string };
 
-// Updates canonical TrialEvent metadata only. Child entry/result rows are untouched.
+// Date and ordinary SKL ID are preconditions, never writable metadata.
 export async function updateAdminTrialEventWriteDb(
   input: UpdateAdminTrialEventWriteRequestDb,
 ): Promise<UpdateAdminTrialEventWriteResultDb> {
   return prisma.$transaction(async (tx) => {
+    const stored = await tx.trialEvent.findUnique({
+      where: { id: input.trialEventId },
+      select: { ylituomariNimi: true, ylituomariNumero: true },
+    });
+    if (!stored) return { status: "not_found" };
     const updated = await tx.trialEvent.updateMany({
       where: {
         id: input.trialEventId,
+        koepaiva: input.eventDate,
+        sklKoeId: input.sklKoeId,
       },
       data: {
-        koepaiva: input.eventDate,
         koekunta: input.eventPlace,
         jarjestaja: input.jarjestaja,
-        ylituomariNimi: input.ylituomari,
-        ylituomariNumero: input.ylituomariNumero,
+        ...(input.ylituomari !== undefined && {
+          ylituomariNimi: input.ylituomari,
+          ylituomariNumero: input.ylituomariNumero,
+        }),
         ytKertomus: input.ytKertomus,
         kennelpiiri: input.kennelpiiri,
         kennelpiirinro: input.kennelpiirinro,
-        sklKoeId: input.sklKoeId,
       },
     });
 
     if (updated.count === 0) {
-      return { status: "not_found" };
+      return { status: "identity_changed" };
     }
 
-    await tx.trialEntry.updateMany({
-      where: {
-        trialEventId: input.trialEventId,
-      },
-      data: {
-        tuom1: input.ylituomari,
-        ylituomariNumeroSnapshot: input.ylituomariNumero,
-      },
-    });
+    if (
+      input.ylituomari !== undefined &&
+      ((stored.ylituomariNimi?.trim() || null) !== input.ylituomari ||
+        (stored.ylituomariNumero?.trim() || null) !== input.ylituomariNumero)
+    ) {
+      await tx.trialEntry.updateMany({
+        where: { trialEventId: input.trialEventId },
+        data: {
+          tuom1: input.ylituomari,
+          ylituomariNumeroSnapshot: input.ylituomariNumero,
+        },
+      });
+    }
 
     return {
       status: "updated",

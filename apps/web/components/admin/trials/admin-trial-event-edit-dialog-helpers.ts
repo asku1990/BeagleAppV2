@@ -39,7 +39,7 @@ export function toTrialEventDraft(
     ytKertomus: event.ytKertomus ?? "",
     kennelpiiri: event.kennelpiiri ?? "",
     kennelpiirinro: event.kennelpiirinro ?? "",
-    sklKoeId: event.sklKoeId === null ? "" : String(event.sklKoeId),
+    sklKoeId: String(event.season?.grantId ?? event.sklKoeId ?? ""),
   };
 }
 
@@ -56,6 +56,6 @@ export function areTrialEventDraftsEqual(
     (left.ytKertomus ?? "") === right.ytKertomus &&
     (left.kennelpiiri ?? "") === right.kennelpiiri &&
     (left.kennelpiirinro ?? "") === right.kennelpiirinro &&
-    (left.sklKoeId === null ? "" : String(left.sklKoeId)) === right.sklKoeId
+    String(left.season?.grantId ?? left.sklKoeId ?? "") === right.sklKoeId
   );
 }

@@ -111,6 +111,8 @@ describe("getAdminTrialEvent", () => {
             kennelpiiri: "Piiri",
             kennelpiirinro: "10",
             sklKoeId: 1234,
+            season: null,
+            trialTypes: ["NORMAL"],
             dogCount: 1,
             entries: [
               {

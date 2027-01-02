@@ -62,7 +62,8 @@ changes below are complete and tested together.
   whether the event uses the new key in list and detail contracts. Show each
   performance separately and keep navigation keyed by `trialEventId`. A null
   `sklKoeId` alone also occurs in legacy data.
-- **Edit:** Hide “add another dog” and reject it on the server. Prevent ordinary
+- **Edit:** Lock the date and SKL ID for every saved event, even when empty.
+  For keyed events hide “add another dog” and reject it on the server. Prevent ordinary
   create/edit paths from switching into or out of `KOKOKAUDENKOE`. For keyed
   events, keep registration, date, and grant ID read-only until a correction
   workflow is defined. Allow other edits without copying the grant into `sklKoeId`.

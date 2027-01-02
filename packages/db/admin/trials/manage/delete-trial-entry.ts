@@ -16,27 +16,34 @@ export type DeleteAdminTrialEntryWriteResultDb =
     };
 
 // Deleting TrialEntry cascades to TrialEra and TrialEraLisatieto.
-// The parent event intentionally remains persisted when the final entry is removed.
+// Only keyed season events must disappear with their sole result.
 export async function deleteAdminTrialEntryWriteDb(
   input: DeleteAdminTrialEntryWriteRequestDb,
 ): Promise<DeleteAdminTrialEntryWriteResultDb> {
   return prisma.$transaction(async (tx) => {
-    const deleted = await tx.trialEntry.deleteMany({
+    // Match the API lock order (event first). The FK cascades to the sole entry.
+    const parent = await tx.trialEvent.deleteMany({
       where: {
-        id: input.trialEntryId,
-        trialEventId: input.trialEventId,
+        id: input.trialEventId,
+        kokoKaudenKoeAvain: { not: null },
+        entries: { some: { id: input.trialEntryId } },
       },
     });
-
-    if (deleted.count === 0) {
-      return { status: "not_found" };
+    if (parent.count === 0) {
+      const deleted = await tx.trialEntry.deleteMany({
+        where: {
+          id: input.trialEntryId,
+          trialEventId: input.trialEventId,
+          trialEvent: { kokoKaudenKoeAvain: null },
+        },
+      });
+      if (!deleted.count) return { status: "not_found" };
     }
-
     return {
       status: "deleted",
       deletedTrialEntryId: input.trialEntryId,
       trialEventId: input.trialEventId,
-      deletedTrialEvent: false,
+      deletedTrialEvent: parent.count === 1,
     };
   }, ADMIN_WRITE_TX_CONFIG);
 }

@@ -4,26 +4,17 @@ import React, { useMemo, useState } from "react";
 import { AdminFormModalShell } from "@/components/admin";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/hooks/i18n";
-import type { AdminTrialEventDetails } from "@beagle/contracts";
+import type {
+  AdminTrialEventDetails,
+  UpdateAdminTrialEventRequest,
+} from "@beagle/contracts";
 import {
   areTrialEventDraftsEqual,
-  parseSklKoeIdDraft,
   toTrialEventDraft,
 } from "./admin-trial-event-edit-dialog-helpers";
 import { AdminTrialEventFormFields } from "./admin-trial-event-form-fields";
 
-export type UpdateAdminTrialEventPayload = {
-  trialEventId: string;
-  eventDate: string;
-  eventPlace: string;
-  jarjestaja: string | null;
-  ylituomari: string | null;
-  ylituomariNumero: string | null;
-  ytKertomus: string | null;
-  kennelpiiri: string | null;
-  kennelpiirinro: string | null;
-  sklKoeId: number | null;
-};
+export type UpdateAdminTrialEventPayload = UpdateAdminTrialEventRequest;
 
 type Props = {
   open: boolean;
@@ -55,6 +46,7 @@ export function AdminTrialEventEditDialog({
         selectedEvent.kennelpiiri ?? "",
         selectedEvent.kennelpiirinro ?? "",
         selectedEvent.sklKoeId ?? "",
+        selectedEvent.season?.grantId ?? "",
       ].join("|"),
     [selectedEvent],
   );
@@ -91,12 +83,13 @@ function AdminTrialEventEditDialogContent({
   const eventDate = draft.eventDate.trim();
   const eventPlace = draft.eventPlace.trim();
   const jarjestaja = draft.jarjestaja.trim();
-  const ylituomari = draft.ylituomari.trim();
-  const ylituomariNumero = draft.ylituomariNumero.trim();
+  const judgeChanged =
+    draft.ylituomari.trim() !== (selectedEvent.ylituomari?.trim() ?? "") ||
+    draft.ylituomariNumero.trim() !==
+      (selectedEvent.ylituomariNumero?.trim() ?? "");
   const ytKertomus = draft.ytKertomus.trim();
   const kennelpiiri = draft.kennelpiiri.trim();
   const kennelpiirinro = draft.kennelpiirinro.trim();
-  const sklKoeIdRaw = draft.sklKoeId.trim();
 
   function resetDraft() {
     setDraft(toTrialEventDraft(selectedEvent));
@@ -148,32 +141,19 @@ function AdminTrialEventEditDialogContent({
                   return;
                 }
 
-                let sklKoeId: number | null = null;
-                if (sklKoeIdRaw.length > 0) {
-                  const parsed = parseSklKoeIdDraft(sklKoeIdRaw);
-                  if (parsed === null) {
-                    setValidationError(
-                      t(
-                        "admin.trials.manage.eventModal.validation.invalidSklKoeId",
-                      ),
-                    );
-                    return;
-                  }
-
-                  sklKoeId = parsed;
-                }
-
                 const ok = await onSave({
                   trialEventId: selectedEvent.trialEventId,
                   eventDate,
                   eventPlace,
                   jarjestaja: jarjestaja || null,
-                  ylituomari: ylituomari || null,
-                  ylituomariNumero: ylituomariNumero || null,
+                  ...(judgeChanged && {
+                    ylituomari: draft.ylituomari.trim() || null,
+                    ylituomariNumero: draft.ylituomariNumero.trim() || null,
+                  }),
                   ytKertomus: ytKertomus || null,
                   kennelpiiri: kennelpiiri || null,
                   kennelpiirinro: kennelpiirinro || null,
-                  sklKoeId,
+                  sklKoeId: selectedEvent.sklKoeId,
                 });
                 if (ok) {
                   resetDraft();
@@ -197,7 +177,14 @@ function AdminTrialEventEditDialogContent({
           <p className="text-sm text-destructive">{errorText}</p>
         ) : null}
       </div>
+      <p className="text-sm font-medium">
+        {selectedEvent.trialTypes
+          .map((type) => t(`admin.trials.manage.resultEdit.${type}`))
+          .join(" / ")}
+      </p>
       <AdminTrialEventFormFields
+        lockIdentity
+        season={!!selectedEvent.season}
         draft={draft}
         disabled={isPending}
         onChange={setDraft}

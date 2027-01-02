@@ -1,3 +1,8 @@
+type EventIdentityDb = {
+  kokoKaudenKoeAvain: string | null;
+  kokoKaudenKoeSklId: number | null;
+};
+
 export type AdminTrialEventSearchSortDb = "date-desc" | "date-asc";
 
 export type AdminTrialEventSearchRequestDb = {
@@ -9,7 +14,8 @@ export type AdminTrialEventSearchRequestDb = {
   sort?: AdminTrialEventSearchSortDb;
 };
 
-export type AdminTrialEventSummaryDb = {
+export type AdminTrialEventSummaryDb = EventIdentityDb & {
+  entries: Pick<AdminTrialEventEntryDb, "koetyyppi" | "registrationNo">[];
   trialEventId: string;
   eventDate: Date;
   eventPlace: string;
@@ -97,7 +103,7 @@ export type AdminTrialEntryEraLisatietoDb = {
   jarjestys: number | null;
 };
 
-export type AdminTrialEventDetailsDb = {
+export type AdminTrialEventDetailsDb = EventIdentityDb & {
   trialEventId: string;
   trialRuleWindowId: string | null;
   eventDate: Date;

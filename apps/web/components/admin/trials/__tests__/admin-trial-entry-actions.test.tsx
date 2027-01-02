@@ -164,7 +164,8 @@ describe("AdminTrialEntryActions", () => {
   });
 
   it("calls onDeletedTrialEvent when deletion removes whole event", async () => {
-    vi.stubGlobal("window", { confirm: () => true, alert: vi.fn() });
+    const confirm = vi.fn(() => true);
+    vi.stubGlobal("window", { confirm, alert: vi.fn() });
     const onDeletedTrialEvent = vi.fn();
     const mutateAsync = vi.fn().mockResolvedValue({
       deletedTrialEntryId: "entry-1",
@@ -178,6 +179,7 @@ describe("AdminTrialEntryActions", () => {
 
     renderToStaticMarkup(
       React.createElement(AdminTrialEntryActions, {
+        season: true,
         trialEventId: "event-1",
         trialEntryId: "entry-1",
         dogName: "Rex",
@@ -191,6 +193,9 @@ describe("AdminTrialEntryActions", () => {
 
     await rowActionsMock.current[1].onSelect();
 
+    expect(confirm).toHaveBeenCalledWith(
+      expect.stringContaining("delete.season"),
+    );
     expect(onDeletedTrialEvent).toHaveBeenCalledWith("event-1");
     vi.unstubAllGlobals();
   });

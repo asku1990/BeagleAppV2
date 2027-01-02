@@ -63,8 +63,10 @@ describe("AdminTrialEventsResults", () => {
             ytKertomus: null,
             kennelpiiri: null,
             kennelpiirinro: null,
-            sklKoeId: 12345,
-            dogCount: 2,
+            sklKoeId: null,
+            trialTypes: ["KOKOKAUDENKOE"],
+            season: { grantId: 12345, registrationNo: "FI123/24" },
+            dogCount: 1,
           },
         ],
         totalCount: 1,
@@ -80,6 +82,8 @@ describe("AdminTrialEventsResults", () => {
 
     expect(html).toContain("admin.trials.manage.events.title");
     expect(html).toContain("Helsinki");
+    expect(html.match(/SKL 12345/g)).toHaveLength(2);
+    expect(html.match(/FI123\/24/g)).toHaveLength(2);
     expect(html).toContain("Kevatkoe");
     expect(html).toContain("admin.trials.manage.pagination.next");
     expect(html.match(/role="link"/g)).toHaveLength(2);

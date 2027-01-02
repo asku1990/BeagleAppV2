@@ -91,12 +91,12 @@ describe("useDeleteAdminTrialEntryMutation", () => {
 
     useDeleteAdminTrialEntryMutation();
     const options = useMutationMock.mock.calls[0]?.[0] as {
-      onSuccess: () => Promise<void>;
+      onSuccess: (result: { deletedTrialEvent: boolean }) => Promise<void>;
     };
 
-    await options.onSuccess();
+    await options.onSuccess({ deletedTrialEvent: false });
 
-    expect(invalidateQueriesMock).toHaveBeenCalledTimes(3);
+    expect(invalidateQueriesMock).toHaveBeenCalledTimes(5);
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: adminTrialEventsQueryKeyRoot,
     });
@@ -105,6 +105,12 @@ describe("useDeleteAdminTrialEntryMutation", () => {
     });
     expect(invalidateQueriesMock).toHaveBeenCalledWith({
       queryKey: beagleTrialsQueryKeyRoot,
+    });
+    invalidateQueriesMock.mockClear();
+    await options.onSuccess({ deletedTrialEvent: true });
+    expect(invalidateQueriesMock).toHaveBeenCalledWith({
+      queryKey: adminTrialEventQueryKeyRoot,
+      refetchType: "none",
     });
   });
 });

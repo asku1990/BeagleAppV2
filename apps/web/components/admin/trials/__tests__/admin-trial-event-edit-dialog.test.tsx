@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AdminTrialEventEditDialog } from "../admin-trial-event-edit-dialog";
 import {
+  areTrialEventDraftsEqual,
   parseSklKoeIdDraft,
   toTrialEventDraft,
 } from "../admin-trial-event-edit-dialog-helpers";
@@ -50,6 +51,8 @@ vi.mock("@/components/ui/input", () => ({
 }));
 
 const event1 = {
+  trialTypes: ["NORMAL" as const],
+  season: null,
   trialEventId: "event-1",
   trialRuleWindowId: "trw_post_20230801",
   eventDate: "2026-04-14",
@@ -100,6 +103,32 @@ describe("AdminTrialEventEditDialog", () => {
     expect(html).toContain('value="Kerho"');
     expect(html).toContain('value="Judge"');
     expect(html).toContain('value="12345"');
+    expect(html.match(/readonly/gi)).toHaveLength(2);
+  });
+
+  it("shows a locked grant and date without populating the ordinary ID", () => {
+    const selectedEvent = {
+      ...event1,
+      sklKoeId: null,
+      trialTypes: ["KOKOKAUDENKOE" as const],
+      season: { grantId: 321, registrationNo: "FI123" },
+    };
+    const html = renderToStaticMarkup(
+      <AdminTrialEventEditDialog
+        open
+        selectedEvent={selectedEvent}
+        isPending={false}
+        errorText={null}
+        onClose={vi.fn()}
+        onSave={vi.fn()}
+      />,
+    );
+    expect(html).toContain("admin.trials.manage.create.grant");
+    expect(html).toContain('value="321"');
+    expect(html.match(/readonly/gi)).toHaveLength(2);
+    expect(
+      areTrialEventDraftsEqual(selectedEvent, toTrialEventDraft(selectedEvent)),
+    ).toBe(true);
   });
 
   it("renders the updated selected event values", () => {
