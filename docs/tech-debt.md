@@ -29,9 +29,9 @@ Use this format for new entries:
 ## 2026-12-31 - AJOK entry editor interactions
 
 - Area: `apps/web/components/admin/trials/admin-trial-entry-editor.tsx`.
-- Issue: Removing a middle era leaves a gap rejected on save. Static render tests also miss the transition to the next dog.
-- Impact: A draft can become invalid; regressions in reset behavior may escape unit tests.
-- Suggested fix: Prevent gaps while preserving era associations. Cover saving another dog in Playwright, including cleared fields and lisätiedot, only the basic card open, and no unsaved-change prompt.
+- Issue: Static render tests miss the transition to the next dog.
+- Impact: Regressions in reset behavior may escape unit tests.
+- Suggested fix: Cover saving another dog in Playwright, including cleared fields and lisätiedot, only the basic card open, and no unsaved-change prompt.
 - Trigger to revisit: When wiring the shared editor into the new trial workflow.
 
 ## 2026-12-23 - Split public trial clipboard helpers

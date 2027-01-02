@@ -5,6 +5,8 @@ import {
   toUpdateAdminTrialEntryRequest,
 } from "../entry-update-model";
 import { resolveResultCreateFieldSet } from "../result-create-field-registry";
+import { lisatietoDisplayCode } from "../lisatiedot-workspace-state";
+import { getTrialEntryErrorCard } from "../entry-editor-presentation";
 
 const stored: AdminTrialEventEntry = {
   trialId: "entry",
@@ -45,6 +47,62 @@ const stored: AdminTrialEventEntry = {
 const current = resolveResultCreateFieldSet("trw_post_20230801");
 
 describe("trial entry update model", () => {
+  it("keeps judge snapshots on a score correction", () => {
+    const entry = {
+      ...stored,
+      judge: "Judge Snapshot",
+      ylituomariNumeroSnapshot: "123",
+    };
+    const draft = createAdminTrialEntryUpdateDraft(entry, current);
+    draft.entry.points = "72";
+    expect(toUpdateAdminTrialEntryRequest("event", entry, draft)).toMatchObject(
+      {
+        ok: true,
+        request: {
+          entry: {
+            points: 72,
+            judge: "Judge Snapshot",
+            ylituomariNumeroSnapshot: "123",
+          },
+        },
+      },
+    );
+  });
+
+  it("locates invalid fields in the card containing the input", () => {
+    const draft = createAdminTrialEntryUpdateDraft(stored, current);
+    draft.entry.haku = "bad";
+    draft.eras[1].hlo = "bad";
+    const first = toUpdateAdminTrialEntryRequest("event", stored, draft);
+    expect(!first.ok && getTrialEntryErrorCard(current, first)).toBe("merit");
+    draft.entry.haku = "2";
+    const next = toUpdateAdminTrialEntryRequest("event", stored, draft);
+    expect(!next.ok && getTrialEntryErrorCard(current, next)).toBe("loss");
+    expect(next).toMatchObject({ era: 2, field: "hlo" });
+  });
+
+  it("distinguishes stored parts and clears only the selected cell", () => {
+    const draft = createAdminTrialEntryUpdateDraft(stored, current);
+    const codes = (koodi: string) =>
+      draft.lisatiedotRows
+        .filter((row) => row.koodi === koodi)
+        .map(lisatietoDisplayCode);
+    expect(codes("25")).toEqual(["25:a", "25:b"]);
+    expect(codes("27")).toEqual(["27"]);
+    draft.lisatiedotRows.find(
+      (row) => lisatietoDisplayCode(row) === "25:b",
+    )!.eraValues[1] = "";
+    expect(
+      toUpdateAdminTrialEntryRequest("event", stored, draft),
+    ).toMatchObject({
+      ok: true,
+      request: {
+        lisatiedotRows: [
+          { koodi: "25", osa: "b", eraValues: [{ era: 1, arvo: null }] },
+        ],
+      },
+    });
+  });
   it.each([current, resolveResultCreateFieldSet(null)])(
     "keeps stored scores, eras, type and identity for $id",
     (fields) => {
@@ -102,6 +160,7 @@ describe("trial entry update model", () => {
     const draft = createAdminTrialEntryUpdateDraft(entry, current);
     draft.entry.koetyyppi = "KOKOKAUDENKOE";
     const marker = draft.lisatiedotRows.find((row) => row.koodi === "10")!;
+    expect(marker.useSemanticControl).toBe(false);
     marker.eraValues[1] = "0";
     expect(toUpdateAdminTrialEntryRequest("event", entry, draft)).toMatchObject(
       {
@@ -132,9 +191,34 @@ describe("trial entry update model", () => {
     const incomplete = { ...stored, eras: stored.eras?.slice(1) };
     const draft = createAdminTrialEntryUpdateDraft(incomplete, current);
     expect(draft.eras.map(({ era }) => era)).toEqual([2]);
+    draft.entry.points = "72";
+    expect(
+      toUpdateAdminTrialEntryRequest("event", incomplete, draft),
+    ).toMatchObject({
+      ok: true,
+      request: {
+        preserveEraNumbers: true,
+        entry: { points: 72 },
+        eras: [{ era: 2 }],
+        lisatiedotRows: [],
+      },
+    });
+    draft.eras = [];
     expect(toUpdateAdminTrialEntryRequest("event", incomplete, draft)).toEqual({
       ok: false,
       section: "eras",
     });
+  });
+
+  it("allows score corrections without creating eras", () => {
+    const entry = { ...stored, eras: [] };
+    const draft = createAdminTrialEntryUpdateDraft(entry, current);
+    draft.entry.points = "62";
+    expect(toUpdateAdminTrialEntryRequest("event", entry, draft)).toMatchObject(
+      {
+        ok: true,
+        request: { preserveEraNumbers: true, entry: { points: 62 }, eras: [] },
+      },
+    );
   });
 });

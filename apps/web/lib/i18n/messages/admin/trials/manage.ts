@@ -162,14 +162,20 @@ export const fiAdminTrialsManageMessages = {
   "admin.trials.manage.selected.actions.openPdf": "Avaa pöytäkirja",
   "admin.trials.manage.selected.actions.more": "Lisää toimintoja",
   "admin.trials.manage.selected.actions.editEvent": "Muokkaa tapahtumaa",
-  "admin.trials.manage.selected.actions.editEntry": "Muokkaa riviä",
-  "admin.trials.manage.entryModal.header.title": "Muokattava koerivi",
-  "admin.trials.manage.entryModal.header.dog": "Koira",
-  "admin.trials.manage.entryModal.header.registration": "Rekisterinumero",
-  "admin.trials.manage.entryModal.header.entryId": "Rivitunniste",
-  "admin.trials.manage.entryModal.header.event": "Tapahtuma",
-  "admin.trials.manage.entryModal.updateFailed":
-    "Koerivin päivitys epäonnistui.",
+  "admin.trials.manage.resultEdit.title": "Muokkaa tulosta",
+  "admin.trials.manage.resultEdit.missing":
+    "Tulosta ei löytynyt tästä kokeesta.",
+  "admin.trials.manage.resultEdit.changed":
+    "Tulos tai sen erät ovat muuttuneet. Lataa tiedot uudelleen ennen tallennusta.",
+  "admin.trials.manage.resultEdit.incomplete":
+    "Erätiedot ovat puutteelliset. Voit korjata tulosta ja tallennettuja eriä. Erien määrä ja numerointi säilyvät.",
+  "admin.trials.manage.resultEdit.removeEra":
+    "Poistetaanko viimeinen erä ja kaikki sen lisätiedot?",
+  "admin.trials.manage.resultEdit.NORMAL": "Normaali koe",
+  "admin.trials.manage.resultEdit.KOKOKAUDENKOE": "Koko kauden koe",
+  "admin.trials.manage.resultEdit.PITKAKOE": "Pitkä koe",
+  "admin.trials.manage.resultEdit.updateFailed":
+    "Koetuloksen päivitys epäonnistui.",
   "admin.trials.manage.selected.actions.delete": "Poista tulos",
   "admin.trials.manage.selected.actions.delete.confirmTitle":
     "Poistetaanko tämä koetulos?",
@@ -392,13 +398,19 @@ export const svAdminTrialsManageMessages = {
   "admin.trials.manage.selected.actions.openPdf": "Öppna protokoll",
   "admin.trials.manage.selected.actions.more": "Fler åtgärder",
   "admin.trials.manage.selected.actions.editEvent": "Redigera evenemang",
-  "admin.trials.manage.selected.actions.editEntry": "Redigera rad",
-  "admin.trials.manage.entryModal.header.title": "Redigerad provrad",
-  "admin.trials.manage.entryModal.header.dog": "Hund",
-  "admin.trials.manage.entryModal.header.registration": "Registrering",
-  "admin.trials.manage.entryModal.header.entryId": "Rad-ID",
-  "admin.trials.manage.entryModal.header.event": "Evenemang",
-  "admin.trials.manage.entryModal.updateFailed":
+  "admin.trials.manage.resultEdit.title": "Redigera resultat",
+  "admin.trials.manage.resultEdit.missing":
+    "Resultatet hittades inte i det här provet.",
+  "admin.trials.manage.resultEdit.changed":
+    "Resultatet eller dess omgångar har ändrats. Ladda om uppgifterna innan du sparar.",
+  "admin.trials.manage.resultEdit.incomplete":
+    "Uppgifter om omgångar saknas. Du kan korrigera resultatet och sparade omgångar. Antalet och numreringen bevaras.",
+  "admin.trials.manage.resultEdit.removeEra":
+    "Ta bort den sista omgången och alla dess tilläggsuppgifter?",
+  "admin.trials.manage.resultEdit.NORMAL": "Normalt prov",
+  "admin.trials.manage.resultEdit.KOKOKAUDENKOE": "Prov för hela säsongen",
+  "admin.trials.manage.resultEdit.PITKAKOE": "Långt prov",
+  "admin.trials.manage.resultEdit.updateFailed":
     "Det gick inte att uppdatera provraden.",
   "admin.trials.manage.selected.actions.delete": "Ta bort resultat",
   "admin.trials.manage.selected.actions.delete.confirmTitle":

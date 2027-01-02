@@ -39,6 +39,7 @@ export function EraSection({
           {showControls ? (
             <Button
               type="button"
+              disabled={isPending}
               variant="outline"
               size="sm"
               onClick={onAddEra}
@@ -52,13 +53,14 @@ export function EraSection({
         {eras
           .slice()
           .sort((left, right) => left.era - right.era)
-          .map((era) => (
+          .map((era, index) => (
             <div key={era.era} className="rounded-md border p-3">
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-sm font-medium">Erä {era.era}</p>
-                {showControls && era.era !== 1 ? (
+                {showControls && era.era !== 1 && index === eras.length - 1 ? (
                   <Button
                     type="button"
+                    disabled={isPending}
                     variant="outline"
                     size="sm"
                     onClick={() => onRemoveEra(era.era)}

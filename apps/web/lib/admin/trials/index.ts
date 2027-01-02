@@ -6,6 +6,7 @@ export {
   type AdminTrialEntryDraft,
 } from "./entry-write-fields";
 export * from "./entry-update-model";
+export { hasIncompleteEras } from "./entry-era-numbers";
 export * from "./entry-editor-presentation";
 export * from "./result-create-field-registry";
 export {

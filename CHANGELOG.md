@@ -14,6 +14,8 @@ This project uses a user-facing changelog format.
 
 ### Added
 
+- Ylläpidossa koetulosta muokataan omalla sivullaan. Vanhan tuloksen pisteitä voi korjata, vaikka erätietoja puuttuisi.
+
 ### Changed
 
 - Pitkä koe säilyy historiatiedoissa. Uusia Pitkä koe -tuloksia ei voi enää lisätä ylläpidossa tai Koiratietokannan rajapinnan kautta.

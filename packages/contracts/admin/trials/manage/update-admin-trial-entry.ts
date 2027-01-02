@@ -3,6 +3,8 @@ import type { AdminTrialEntryWriteData } from "./admin-trial-entry-write";
 export type UpdateAdminTrialEntryRequest = AdminTrialEntryWriteData & {
   trialEventId: string;
   trialEntryId: string;
+  /** Allow a historical gap only if the stored era numbers still match. */
+  preserveEraNumbers?: boolean;
 };
 
 /** @deprecated Use AdminTrialEntryLisatietoWriteRow. */

@@ -143,7 +143,7 @@ export async function getAdminTrialEventDetailsDb(
       rank: entry.sija,
       award: entry.pa,
       points: toNumberOrNull(entry.piste),
-      judge: entry.tuom1 || row.ylituomariNimi,
+      judge: entry.tuom1,
       koemaasto: entry.koemaasto ?? null,
       koiriaLuokassa: entry.koiriaLuokassa ?? null,
       ke: entry.ke ?? null,

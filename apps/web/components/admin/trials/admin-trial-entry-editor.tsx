@@ -6,6 +6,7 @@ import {
   formatTrialEntrySummary,
   getNextEraNumber,
   getTrialEntryFieldGroups,
+  hasIncompleteEras,
   type AdminTrialEntryDraft,
   type ResultCreateFieldSet,
   type TrialEntryCardId,
@@ -24,7 +25,8 @@ type Props = {
     React.SetStateAction<ReadonlySet<TrialEntryCardId>>
   >;
   isPending: boolean;
-  workspaceResetKey: number;
+  workspaceResetKey?: number;
+  editing?: boolean;
 };
 
 export function AdminTrialEntryEditor({
@@ -35,6 +37,7 @@ export function AdminTrialEntryEditor({
   setOpenCards,
   isPending,
   workspaceResetKey,
+  editing = false,
 }: Props) {
   const { t } = useI18n();
 
@@ -52,6 +55,11 @@ export function AdminTrialEntryEditor({
 
   function removeEra(era: number) {
     if (era === 1) return;
+    if (
+      editing &&
+      !window.confirm(t("admin.trials.manage.resultEdit.removeEra"))
+    )
+      return;
     setDraft((current) => ({
       ...current,
       eras: current.eras.filter((item) => item.era !== era),
@@ -75,7 +83,10 @@ export function AdminTrialEntryEditor({
   const displaySummary = (...values: string[]) =>
     formatTrialEntrySummary(values) ||
     t("admin.trials.manage.resultCreate.summary.empty");
-  const { entryGroups, eraGroups } = getTrialEntryFieldGroups(fieldSet);
+  const { entryGroups, eraGroups } = getTrialEntryFieldGroups(
+    fieldSet,
+    editing,
+  );
   const entryProps = {
     entryDraft: draft.entry,
     isPending,
@@ -122,6 +133,7 @@ export function AdminTrialEntryEditor({
             <span>{t("admin.trials.manage.resultCreate.registration")}</span>
             <Input
               value={draft.registrationNo}
+              readOnly={editing}
               disabled={isPending}
               onChange={(e) => {
                 const registrationNo = e.target.value;
@@ -151,6 +163,7 @@ export function AdminTrialEntryEditor({
         <div className="space-y-5">
           <EraSection
             {...eraProps}
+            showControls={!editing || !hasIncompleteEras(draft.eras)}
             visibleFields={eraGroups.time}
             yvaLabel={fieldSet.yvaLabels?.era}
           />

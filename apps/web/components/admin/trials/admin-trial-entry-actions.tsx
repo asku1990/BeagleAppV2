@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { getAdminTrialEntryEditHref } from "@/lib/admin/trials";
 import { AdminRowActionsMenu } from "@/components/admin";
 import { Button } from "@/components/ui/button";
 import { FileText } from "lucide-react";
@@ -17,7 +19,6 @@ type AdminTrialEntryActionsProps = {
   eventDate: string;
   eventPlace: string;
   eventName: string | null;
-  onEditEntry: () => void;
   onDeletedTrialEvent: (deletedTrialEventId: string) => void;
 };
 
@@ -29,10 +30,10 @@ export function AdminTrialEntryActions({
   eventDate,
   eventPlace,
   eventName,
-  onEditEntry,
   onDeletedTrialEvent,
 }: AdminTrialEntryActionsProps) {
   const { t } = useI18n();
+  const router = useRouter();
   const deleteMutation = useDeleteAdminTrialEntryMutation();
 
   async function handleDelete() {
@@ -88,8 +89,11 @@ export function AdminTrialEntryActions({
         actions={[
           {
             id: "edit-trial-entry",
-            label: t("admin.trials.manage.selected.actions.editEntry"),
-            onSelect: onEditEntry,
+            label: t("admin.trials.manage.resultEdit.title"),
+            onSelect: () =>
+              router.push(
+                getAdminTrialEntryEditHref(trialEventId, trialEntryId),
+              ),
             disabled: deleteMutation.isPending,
           },
           {

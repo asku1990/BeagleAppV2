@@ -91,7 +91,9 @@ function failure(
 // Validates and normalizes the result shape shared by create and update writes.
 export function parseAdminTrialEntryWriteInput(
   input: AdminTrialEntryWriteData,
-  options: { mode: "create" | "update" },
+  options:
+    | { mode: "create" }
+    | { mode: "update"; preserveEraNumbers?: boolean },
 ):
   | { ok: true; data: AdminTrialEntryWriteDataDb }
   | { ok: false; issue: AdminTrialEntryWriteValidationIssue } {
@@ -135,22 +137,19 @@ export function parseAdminTrialEntryWriteInput(
     return failure("entry", "invalid_entry_number");
   }
 
-  if (input.eras.length === 0) {
+  const preserve = options.mode === "update" && options.preserveEraNumbers;
+  if (!preserve && input.eras.length === 0) {
     return failure("eras", "missing_eras");
   }
   const eraNumbers = input.eras.map((era) => era.era);
-  if (
-    eraNumbers.some(
-      (era) => !Number.isSafeInteger(era) || !Number.isFinite(era) || era < 1,
-    )
-  ) {
+  if (eraNumbers.some((era) => !isDbInteger(era) || (!preserve && era < 1))) {
     return failure("eras", "invalid_era_number");
   }
   if (new Set(eraNumbers).size !== eraNumbers.length) {
     return failure("eras", "duplicate_eras");
   }
   const sortedEras = [...eraNumbers].sort((left, right) => left - right);
-  if (sortedEras.some((era, index) => era !== index + 1)) {
+  if (!preserve && sortedEras.some((era, index) => era !== index + 1)) {
     return failure("eras", "non_continuous_eras");
   }
   for (const era of input.eras) {

@@ -12,20 +12,27 @@ import {
 import {
   parseTrialEntryFields,
   type AdminTrialEntryDraft,
+  type TrialEntryValidationError,
 } from "./entry-write-fields";
 import type { ResultCreateFieldSet } from "./result-create-field-registry";
 import { getAdminTrialLisatietoConfig } from "./entry-edit-config";
+import { hasIncompleteEras } from "./entry-era-numbers";
 
 export function createAdminTrialEntryUpdateDraft(
   stored: AdminTrialEventEntry,
   fieldSet: ResultCreateFieldSet,
 ): AdminTrialEntryDraft {
   const eras = toStoredEraDrafts(stored);
+  const lisatiedotRows = toLisatietoRows(stored, eras, fieldSet.lisatiedot);
+  // The create checkbox cannot distinguish an explicit zero from no value.
+  for (const row of lisatiedotRows) {
+    if (row.inputKind === "marker") row.useSemanticControl = false;
+  }
   return {
     registrationNo: stored.registrationNo ?? "",
     entry: toEntryDraft(stored),
     eras,
-    lisatiedotRows: toLisatietoRows(stored, eras, fieldSet.lisatiedot),
+    lisatiedotRows,
   };
 }
 
@@ -35,7 +42,7 @@ export function toUpdateAdminTrialEntryRequest(
   draft: AdminTrialEntryDraft,
 ):
   | { ok: true; request: UpdateAdminTrialEntryRequest }
-  | { ok: false; section: "entry" | "eras" } {
+  | TrialEntryValidationError {
   const parsed = parseTrialEntryFields(draft, stored);
   if (!parsed.ok) return parsed;
   const { entry, eras } = parsed.fields;
@@ -71,6 +78,7 @@ export function toUpdateAdminTrialEntryRequest(
     request: {
       trialEventId,
       trialEntryId: stored.trialId,
+      preserveEraNumbers: hasIncompleteEras(eras),
       entry: { ...entry, koetyyppi: stored.koetyyppi },
       eras,
       lisatiedotRows,

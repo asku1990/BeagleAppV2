@@ -146,12 +146,6 @@ export function toStoredEraDrafts(entry: AdminTrialEventEntry): EraDraft[] {
   return mapped.sort((left, right) => left.era - right.era);
 }
 
-export function toEraDrafts(entry: AdminTrialEventEntry): EraDraft[] {
-  const eras = toStoredEraDrafts(entry);
-  if (!eras.some((era) => era.era === 1)) eras.unshift(createEmptyEraDraft(1));
-  return eras;
-}
-
 export function toLisatietoRows(
   entry: AdminTrialEventEntry,
   eras: EraDraft[],
@@ -232,7 +226,16 @@ export function toLisatietoRows(
     }
   }
 
-  return Array.from(values.values()).sort((left, right) => {
+  const rows = Array.from(values.values());
+  for (const row of rows) {
+    if (
+      row.hideOsaSuffix &&
+      rows.some((other) => other !== row && other.koodi === row.koodi)
+    ) {
+      row.hideOsaSuffix = false;
+    }
+  }
+  return rows.sort((left, right) => {
     if (left.group !== right.group) {
       const groupOrder: Record<AdminTrialLisatietoGroup, number> = {
         olosuhteet: 1,

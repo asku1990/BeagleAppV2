@@ -6,9 +6,8 @@ and follow-up admin flow redesign).
 ## Historical trial type
 
 Only legacy imports create `PITKAKOE` (Pitkä koe). New results use `NORMAL`
-or `KOKOKAUDENKOE`. Keep the type locked on historical entries while allowing
-other fields to be edited. The update checks the stored type in the same write
-so clients cannot switch into or out of `PITKAKOE`.
+or `KOKOKAUDENKOE`. The editor preserves the stored type. The update checks
+the exact type in the same write and never rewrites it.
 
 Use the stored type, regardless of the event date. No separate creation flow
 or date cutoff is needed. Keep legacy import, statistics and `PK` rendering intact.
@@ -22,8 +21,12 @@ or date cutoff is needed. Keep legacy import, statistics and `PK` rendering inta
   and dog rows or delete a result.
 - Empty events remain available to administrators. They can be deleted
   explicitly from their workspace, but only while they have no result rows.
-- Per-dog inspection opens the generated trial PDF. Existing event and result
-  editing remains modal-based.
+- Per-dog inspection opens the generated trial PDF. Event editing stays modal.
+  “Muokkaa tulosta” opens `/admin/trials/[trialEventId]/results/[trialEntryId]/edit`.
+  The card editor displays the stored type and registration as read-only.
+  The results list falls back to the event judge for display. Editing uses
+  the result's own judge, including an empty value.
+  Saving or cancelling returns to the event workspace.
 - An admin can create one manual result at a time from an event workspace.
   The full-page form supports saving another result for the same event or
   finishing back at the workspace.
@@ -99,11 +102,21 @@ or date cutoff is needed. Keep legacy import, statistics and `PK` rendering inta
   nulls. New cells use row defaults. The editor trims changed entry and era
   text; the update service preserves submitted text, including historical
   spacing. Creation continues to normalize text on the server.
+- The editor warns about missing or non-consecutive eras. It keeps the
+  stored numbers, disables adding/removing eras and sends `preserveEraNumbers`
+  on these updates. The transaction checks the stored sequence even if the
+  client omits the flag. Incomplete results, including historical era zero,
+  require an exact match of the stored
+  era set. An era or type mismatch returns `409 TRIAL_ENTRY_CHANGED`;
+  a missing target returns `404 ENTRY_NOT_FOUND`.
+  Creation still requires consecutive eras starting at 1. Only the last era
+  can be removed in creation and editing. The editor requires confirmation
+  before removing an era from an existing result.
 - Lisätieto UI sorting is separate from its integer persisted `jarjestys`;
   unused create-form rows are omitted from the write payload.
 - The card editor uses the result-create registry for visibility, ordering,
   grouping, input kinds and value hints. Only creation applies its persistence
-  conversions. The existing edit dialog uses the complete default field set.
+  conversions.
 - Manual-result validation errors may carry safe structured field context for
   localized feedback without exposing raw user-entered values.
 - `TrialEvent.koepaiva` is a PostgreSQL `DATE`; all trial contracts serialize
@@ -126,8 +139,10 @@ or date cutoff is needed. Keep legacy import, statistics and `PK` rendering inta
   the App Router has no reliable asynchronous route-blocking hook.
 - The result form shows only a localized rule-period label. For
   `trw_post_20230801`, entry- and era-level `tja`/`pin` are hidden, lisätieto
-  codes 25 and 27 expose only part `a`, and codes 19, 23, 26, and 59 use their
-  verified semantic input kinds. Other rule windows show the full compatibility
+  codes 25 and 27 expose only part `a` on creation, and codes 19, 23, 26, and 59
+  use their verified semantic input kinds. Editing also shows stored parts
+  `b` and `c` and distinguishes empty, `0` and `1` for markers.
+  Other rule windows show the full compatibility
   set and an unverified-field warning. See
   [Trial rule windows](./trials/rule-windows.md) for the complete verified
   configuration and compatibility boundary.

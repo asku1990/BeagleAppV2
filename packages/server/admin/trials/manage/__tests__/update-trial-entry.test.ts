@@ -130,6 +130,29 @@ describe("updateAdminTrialEntry", () => {
     expect(updateAdminTrialEntryWriteDbMock).not.toHaveBeenCalled();
   });
 
+  it.each([[], [2], [1, 3]].map((numbers) => ({ numbers })))(
+    "requires a database match when retaining incomplete eras $numbers",
+    async ({ numbers }) => {
+      const input = {
+        ...baseInput(),
+        preserveEraNumbers: true,
+        eras: numbers.map((era) => ({ ...baseInput().eras[0], era })),
+      };
+      updateAdminTrialEntryWriteDbMock.mockResolvedValueOnce({
+        status: "changed",
+      });
+      await expect(
+        updateAdminTrialEntry(input, adminUser),
+      ).resolves.toMatchObject({
+        status: 409,
+        body: { code: "TRIAL_ENTRY_CHANGED" },
+      });
+      expect(updateAdminTrialEntryWriteDbMock).toHaveBeenCalledWith(
+        expect.objectContaining({ preserveEraNumbers: true, eras: input.eras }),
+      );
+    },
+  );
+
   it("returns 400 when eras are missing", async () => {
     await expect(
       updateAdminTrialEntry({ ...baseInput(), eras: [] }, adminUser),
@@ -483,6 +506,25 @@ describe("updateAdminTrialEntry", () => {
     expect(updateAdminTrialEntryWriteDbMock).not.toHaveBeenCalled();
   });
 
+  it("passes a historical era zero to the exact stored-number check", async () => {
+    const input = {
+      ...baseInput(),
+      eras: [{ ...baseInput().eras[0], era: 0 }],
+      preserveEraNumbers: true,
+    };
+    updateAdminTrialEntryWriteDbMock.mockResolvedValueOnce({
+      status: "updated",
+      trialEntryId: input.trialEntryId,
+      trialEventId: input.trialEventId,
+    });
+    await expect(
+      updateAdminTrialEntry(input, adminUser),
+    ).resolves.toMatchObject({ status: 200 });
+    expect(updateAdminTrialEntryWriteDbMock).toHaveBeenCalledWith(
+      expect.objectContaining({ eras: input.eras, preserveEraNumbers: true }),
+    );
+  });
+
   it("rejects non-positive era numbers", async () => {
     await expect(
       updateAdminTrialEntry(
@@ -575,6 +617,18 @@ describe("updateAdminTrialEntry", () => {
       },
     });
     expect(updateAdminTrialEntryWriteDbMock).not.toHaveBeenCalled();
+  });
+
+  it("reports a stored type mismatch as a conflict", async () => {
+    updateAdminTrialEntryWriteDbMock.mockResolvedValueOnce({
+      status: "changed",
+    });
+    await expect(
+      updateAdminTrialEntry(baseInput(), adminUser),
+    ).resolves.toMatchObject({
+      status: 409,
+      body: { code: "TRIAL_ENTRY_CHANGED" },
+    });
   });
 
   it("returns 404 when db reports not_found", async () => {

@@ -23,6 +23,7 @@ import type {
 } from "@/lib/admin/trials/entry-edit-dialog-model";
 import {
   createLisatiedotWorkspaceState,
+  lisatietoDisplayCode,
   lisatietoRowKey,
   lisatiedotWorkspaceReducer,
 } from "@/lib/admin/trials/lisatiedot-workspace-state";
@@ -133,7 +134,9 @@ export function LisatiedotWorkspace({
                           activate(row, isMobileWorkspace, event.currentTarget)
                         }
                       >
-                        <span className="font-medium">{row.koodi}</span>{" "}
+                        <span className="font-medium">
+                          {lisatietoDisplayCode(row)}
+                        </span>{" "}
                         {row.label}
                       </button>
                     ))}
@@ -177,7 +180,9 @@ export function LisatiedotWorkspace({
         >
           <SheetHeader>
             <SheetTitle>
-              {activeRow ? `${activeRow.koodi} ${activeRow.label}` : ""}
+              {activeRow
+                ? `${lisatietoDisplayCode(activeRow)} ${activeRow.label}`
+                : ""}
             </SheetTitle>
             <SheetDescription>
               {t("admin.trials.manage.resultCreate.additional.editorHelp")}
@@ -232,7 +237,7 @@ function RowEditor({
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-semibold">
-            {row.koodi} {row.label}
+            {lisatietoDisplayCode(row)} {row.label}
           </p>
           <p className="text-sm text-muted-foreground">
             {t(
@@ -244,7 +249,7 @@ function RowEditor({
           type="button"
           size="sm"
           variant="outline"
-          aria-label={`${t("admin.trials.manage.resultCreate.additional.remove")} ${row.koodi} ${row.label}`}
+          aria-label={`${t("admin.trials.manage.resultCreate.additional.remove")} ${lisatietoDisplayCode(row)} ${row.label}`}
           onClick={onRemove}
         >
           {t("admin.trials.manage.resultCreate.additional.remove")}
@@ -261,7 +266,7 @@ function RowEditor({
               <input
                 ref={controlRef}
                 type="checkbox"
-                aria-label={`${row.koodi} ${row.label}, ${label}`}
+                aria-label={`${lisatietoDisplayCode(row)} ${row.label}, ${label}`}
                 checked={value === "1"}
                 disabled={isPending}
                 onChange={(event) =>
@@ -277,7 +282,7 @@ function RowEditor({
               <select
                 ref={controlRef}
                 className="h-10 w-full rounded-md border bg-background px-3"
-                aria-label={`${row.koodi} ${row.label}, ${label}`}
+                aria-label={`${lisatietoDisplayCode(row)} ${row.label}, ${label}`}
                 value={value}
                 disabled={isPending}
                 onChange={(event) =>
@@ -299,7 +304,7 @@ function RowEditor({
             ) : (
               <Input
                 ref={controlRef}
-                aria-label={`${row.koodi} ${row.label}, ${label}`}
+                aria-label={`${lisatietoDisplayCode(row)} ${row.label}, ${label}`}
                 inputMode={
                   row.inputKind === "text"
                     ? "text"

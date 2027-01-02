@@ -14,8 +14,10 @@ import { formatDateForFinland } from "@/lib/admin/core/date";
 import {
   areAdminTrialEntryDraftsEqual,
   createAdminTrialEntryCreateDraft,
+  formatTrialEntryValidationError,
   getAdminTrialEventHref,
   getAdminTrialsHref,
+  getTrialEntryErrorCard,
   resolveResultCreateFieldSet,
   toCreateAdminTrialEntryRequest,
   type TrialEntryCardId,
@@ -134,21 +136,12 @@ function ResultCreateForm({
     setErrorText(null);
     const parsed = toCreateAdminTrialEntryRequest(event.trialEventId, draft);
     if (!parsed.ok) {
-      setOpenCards(
-        (current) =>
-          new Set([
-            ...current,
-            parsed.section === "registration"
-              ? "basic"
-              : parsed.section === "eras"
-                ? "time"
-                : "result",
-          ]),
-      );
+      const card = getTrialEntryErrorCard(fieldSet, parsed);
+      setOpenCards((current) => new Set([...current, card]));
       setErrorText(
-        t(
-          `admin.trials.manage.resultCreate.validation.${parsed.section}` as never,
-        ),
+        parsed.section === "registration"
+          ? t("admin.trials.manage.resultCreate.validation.registration")
+          : formatTrialEntryValidationError(parsed, t),
       );
       return;
     }

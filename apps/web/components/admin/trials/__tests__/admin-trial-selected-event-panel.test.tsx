@@ -82,10 +82,6 @@ vi.mock("@/queries/admin/trials", () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
-  useUpdateAdminTrialEntryMutation: () => ({
-    mutateAsync: vi.fn(),
-    isPending: false,
-  }),
 }));
 
 describe("AdminTrialSelectedEventPanel", () => {
@@ -118,7 +114,7 @@ describe("AdminTrialSelectedEventPanel", () => {
               rank: "2",
               award: "VOI1",
               points: 98.5,
-              judge: "Judge",
+              judge: null,
             },
           ],
         },
@@ -131,6 +127,8 @@ describe("AdminTrialSelectedEventPanel", () => {
 
     expect(html).toContain("admin.trials.manage.selected.title");
     expect(html).toContain("Rex");
+    // Header, event details, desktop row and mobile row.
+    expect(html.match(/Judge/g)).toHaveLength(4);
     expect(html).toContain("actions-trial-1");
     expect(html).toContain("admin.trials.manage.selected.actions.editEvent");
     expect(html).toContain("edit-dialog-false");

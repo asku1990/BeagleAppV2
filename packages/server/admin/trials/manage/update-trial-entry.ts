@@ -131,17 +131,55 @@ export async function updateAdminTrialEntry(
     return { status: authResult.status, body: authResult.body };
   }
 
-  const parsed = parseAdminTrialEntryWriteInput(input, { mode: "update" });
+  const preserveEraNumbers = input.preserveEraNumbers === true;
+  const parsed = parseAdminTrialEntryWriteInput(input, {
+    mode: "update",
+    preserveEraNumbers,
+  });
   if (!parsed.ok) {
-    return validationFailure(parsed.issue);
+    const failure = validationFailure(parsed.issue);
+    if (!failure.body.ok) {
+      log.warn(
+        {
+          event: "trial_entry_update_rejected",
+          status: failure.status,
+          code: failure.body.code,
+          reason: parsed.issue.reason,
+          durationMs: Date.now() - startedAt,
+        },
+        "Trial entry update failed validation",
+      );
+    }
+    return failure;
   }
 
   try {
     const result = await updateAdminTrialEntryWriteDb({
       trialEventId,
       trialEntryId,
+      ...(preserveEraNumbers && { preserveEraNumbers }),
       ...parsed.data,
     });
+    if (result.status === "changed") {
+      log.warn(
+        {
+          event: "trial_entry_update_rejected",
+          status: 409,
+          code: "TRIAL_ENTRY_CHANGED",
+          reason: "stored_entry_or_eras_changed",
+          durationMs: Date.now() - startedAt,
+        },
+        "Trial entry or era numbers changed",
+      );
+      return {
+        status: 409,
+        body: {
+          ok: false,
+          code: "TRIAL_ENTRY_CHANGED",
+          error: "Reload the trial entry.",
+        },
+      };
+    }
     if (result.status === "not_found") {
       return {
         status: 404,

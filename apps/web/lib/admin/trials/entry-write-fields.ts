@@ -13,6 +13,7 @@ import {
   type EraDraft,
   type LisatietoRowDraft,
 } from "./entry-edit-dialog-model";
+import { hasIncompleteEras } from "./entry-era-numbers";
 
 export type AdminTrialEntryDraft = {
   registrationNo: string;
@@ -32,49 +33,60 @@ function writeText(value: string, stored?: string | null) {
   return value === stored ? stored : parseNullableString(value);
 }
 
+const scoreFields = [
+  "haku",
+  "hauk",
+  "yva",
+  "hlo",
+  "alo",
+  "tja",
+  "pin",
+] as const;
+const entryDecimals = [
+  "points",
+  "ajoajanPisteet",
+  ...scoreFields,
+  "ansiopisteetYhteensa",
+  "tappiopisteetYhteensa",
+] as const;
+const entryIntegers = ["koiriaLuokassa", "hyvaksytytAjominuutit"] as const;
+const eraIntegers = ["hakumin", "ajomin"] as const;
+
+export type TrialEntryValidationError =
+  | { ok: false; section: "entry"; field: keyof EntryDraft }
+  | {
+      ok: false;
+      section: "eras";
+      field?: Exclude<keyof EraDraft, "era">;
+      era?: number;
+    };
+
 export function parseTrialEntryFields(
   draft: AdminTrialEntryDraft,
   stored?: AdminTrialEventEntry,
 ):
   | { ok: true; fields: Pick<AdminTrialEntryWriteData, "entry" | "eras"> }
-  | { ok: false; section: "entry" | "eras" } {
-  const integerValues = [
-    draft.entry.koiriaLuokassa,
-    draft.entry.hyvaksytytAjominuutit,
-  ];
-  const decimalValues = [
-    draft.entry.points,
-    draft.entry.ajoajanPisteet,
-    draft.entry.haku,
-    draft.entry.hauk,
-    draft.entry.yva,
-    draft.entry.hlo,
-    draft.entry.alo,
-    draft.entry.tja,
-    draft.entry.pin,
-    draft.entry.ansiopisteetYhteensa,
-    draft.entry.tappiopisteetYhteensa,
-  ];
-  if (
-    integerValues.some((value) => !isValidOptionalInteger(value)) ||
-    decimalValues.some((value) => !isValidOptionalDecimal(value))
-  ) {
-    return { ok: false, section: "entry" };
-  }
+  | TrialEntryValidationError {
+  const field =
+    entryIntegers.find((key) => !isValidOptionalInteger(draft.entry[key])) ??
+    entryDecimals.find((key) => !isValidOptionalDecimal(draft.entry[key]));
+  if (field) return { ok: false, section: "entry", field };
   const eras = [...draft.eras].sort((a, b) => a.era - b.era);
-  if (
-    !eras.length ||
-    eras.some(
-      (era, index) =>
-        era.era !== index + 1 ||
-        !isValidOptionalInteger(era.hakumin) ||
-        !isValidOptionalInteger(era.ajomin) ||
-        [era.haku, era.hauk, era.yva, era.hlo, era.alo, era.tja, era.pin].some(
-          (value) => !isValidOptionalDecimal(value),
-        ),
-    )
-  ) {
-    return { ok: false, section: "eras" };
+  const originalNumbers =
+    stored?.eras?.map(({ era }) => era).sort((a, b) => a - b) ?? [];
+  const preserve = stored && hasIncompleteEras(stored.eras ?? []);
+  const validSequence = preserve
+    ? eras.length === originalNumbers.length &&
+      eras.every(({ era }, index) => era === originalNumbers[index])
+    : !hasIncompleteEras(eras);
+  if (!validSequence) return { ok: false, section: "eras" };
+  for (const era of eras) {
+    const invalid =
+      eraIntegers.find((key) => !isValidOptionalInteger(era[key])) ??
+      scoreFields.find((key) => !isValidOptionalDecimal(era[key]));
+    if (invalid) {
+      return { ok: false, section: "eras", field: invalid, era: era.era };
+    }
   }
   const entry = draft.entry;
   return {

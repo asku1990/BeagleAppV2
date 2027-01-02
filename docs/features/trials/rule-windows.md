@@ -115,8 +115,9 @@ The verified rows, in registry order, are:
 - codes `40`–`42`
 - codes `50`–`62`
 
-Parts `25:b`, `25:c`, `27:b`, and `27:c` are not included. The retained `a`
-rows are displayed without a part suffix.
+Creation omits `25:b`, `25:c`, `27:b`, and `27:c`. A single current-rule
+`a` row is displayed without a suffix. When editing a result with other
+stored parts, show all parts explicitly (for example `25:a` and `25:b`).
 
 Input kinds are:
 

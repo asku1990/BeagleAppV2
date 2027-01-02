@@ -61,6 +61,7 @@ describe("manual trial entry create model", () => {
     expect(toCreateAdminTrialEntryRequest("event-1", draft)).toEqual({
       ok: false,
       section: "entry",
+      field: "points",
     });
   });
 
@@ -74,6 +75,7 @@ describe("manual trial entry create model", () => {
       expect(toCreateAdminTrialEntryRequest("event-1", draft)).toEqual({
         ok: false,
         section: "entry",
+        field,
       });
     },
   );
@@ -88,6 +90,8 @@ describe("manual trial entry create model", () => {
       expect(toCreateAdminTrialEntryRequest("event-1", draft)).toEqual({
         ok: false,
         section: "eras",
+        field,
+        era: 1,
       });
     },
   );

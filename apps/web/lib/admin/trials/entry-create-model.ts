@@ -12,12 +12,14 @@ import {
 import {
   parseTrialEntryFields,
   type AdminTrialEntryDraft,
+  type TrialEntryValidationError,
 } from "./entry-write-fields";
 import type { ResultCreateFieldSet } from "./result-create-field-registry";
 
 export type AdminTrialEntryCreateValidation =
   | { ok: true; request: CreateAdminTrialEntryRequest }
-  | { ok: false; section: "registration" | "entry" | "eras" };
+  | { ok: false; section: "registration" }
+  | TrialEntryValidationError;
 
 function emptyEntry(event: AdminTrialEventDetails): AdminTrialEventEntry {
   return {
