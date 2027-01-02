@@ -17,27 +17,35 @@ export type CreateAdminTrialEventWriteResultDb = {
   trialEventId: string;
 };
 
+export async function findAdminTrialBySklIdDb(sklKoeId: number) {
+  return prisma.trialEvent.findUnique({
+    where: { sklKoeId },
+    select: { id: true },
+  });
+}
+
 // Creates one canonical event without child result rows.
 export async function createAdminTrialEventWriteDb(
   input: CreateAdminTrialEventWriteRequestDb,
 ): Promise<CreateAdminTrialEventWriteResultDb> {
   const created = await prisma.trialEvent.create({
-    data: {
-      koepaiva: input.eventDate,
-      koekunta: input.eventPlace,
-      jarjestaja: input.jarjestaja,
-      ylituomariNimi: input.ylituomari,
-      ylituomariNumero: input.ylituomariNumero,
-      ytKertomus: input.ytKertomus,
-      kennelpiiri: input.kennelpiiri,
-      kennelpiirinro: input.kennelpiirinro,
-      sklKoeId: input.sklKoeId,
-      trialRuleWindowId: input.trialRuleWindowId,
-    },
-    select: {
-      id: true,
-    },
+    data: trialEventData(input),
+    select: { id: true },
   });
-
   return { trialEventId: created.id };
+}
+
+export function trialEventData(input: CreateAdminTrialEventWriteRequestDb) {
+  return {
+    koepaiva: input.eventDate,
+    koekunta: input.eventPlace,
+    jarjestaja: input.jarjestaja,
+    ylituomariNimi: input.ylituomari,
+    ylituomariNumero: input.ylituomariNumero,
+    ytKertomus: input.ytKertomus,
+    kennelpiiri: input.kennelpiiri,
+    kennelpiirinro: input.kennelpiirinro,
+    sklKoeId: input.sklKoeId,
+    trialRuleWindowId: input.trialRuleWindowId,
+  };
 }

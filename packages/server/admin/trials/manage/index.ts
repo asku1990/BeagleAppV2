@@ -1,3 +1,5 @@
+export { prepareAdminTrial } from "./prepare-trial";
+export { createAdminTrialWithEntry } from "./create-trial-with-entry";
 export { getAdminTrialEvent } from "./get-trial-event";
 export { listAdminTrialEvents } from "./list-trials";
 export { createAdminTrialEvent } from "./create-trial-event";

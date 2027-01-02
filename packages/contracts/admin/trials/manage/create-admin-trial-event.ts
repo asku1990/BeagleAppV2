@@ -1,3 +1,17 @@
+import type { CreateAdminTrialEntryRequest } from "./create-admin-trial-entry";
+
+export type PrepareAdminTrialRequest = {
+  koetyyppi: "NORMAL" | "KOKOKAUDENKOE";
+  event: CreateAdminTrialEventRequest;
+};
+
+export type CreateAdminTrialWithEntryRequest = PrepareAdminTrialRequest & {
+  expectedTrialRuleWindowId: string | null;
+  firstEntry: Omit<CreateAdminTrialEntryRequest, "trialEventId" | "entry"> & {
+    entry: Omit<CreateAdminTrialEntryRequest["entry"], "koetyyppi">;
+  };
+};
+
 export type CreateAdminTrialEventRequest = {
   eventDate: string;
   eventPlace: string;

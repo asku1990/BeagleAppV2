@@ -12,6 +12,26 @@ the exact type in the same write and never rewrites it.
 Use the stored type, regardless of the event date. No separate creation flow
 or date cutoff is needed. Keep legacy import, statistics and `PK` rendering intact.
 
+## Combined creation (pending UI integration)
+
+`prepareAdminTrialAction` validates the event and returns the rule window for
+the result form without writing anything. For an occupied ordinary SKL ID it
+also returns `existingTrialEventId` so the form can link to that workspace.
+`createAdminTrialWithEntryAction`
+requires an event type, event metadata, the expected window ID (including
+`null`) and a first result without its own type. Both services require admin
+access. A changed window returns `TRIAL_RULE_WINDOW_CHANGED` before writing.
+
+The transaction inserts the event, linked or unlinked result, eras and
+additional information together. Ordinary events use `sklKoeId`. Season-long
+events store the submitted ID in `kokoKaudenKoeSklId` and use the AJOK API's
+date and canonical registration key for both event and result. A duplicate
+returns `SEASON_TRIAL_CONFLICT`, `SKL_KOE_ID_CONFLICT` or
+`TRIAL_ENTRY_REGISTRATION_CONFLICT` without updating existing rows.
+The existing event-only form remains in use until the two-step UI is connected.
+Release the new UI together with season event edit restrictions and atomic
+deletion of the event and its only result.
+
 ## Primary purpose
 
 - The admin list page is a navigation-only event index for canonical AJOK

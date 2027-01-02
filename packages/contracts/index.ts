@@ -309,6 +309,8 @@ export type {
   AdminTrialEntryWriteData,
   AdminTrialEntryWriteFields,
   CreateAdminTrialEventRequest,
+  PrepareAdminTrialRequest,
+  CreateAdminTrialWithEntryRequest,
   CreateAdminTrialEventResponse,
   CreateAdminTrialEntryRequest,
   CreateAdminTrialEntryResponse,

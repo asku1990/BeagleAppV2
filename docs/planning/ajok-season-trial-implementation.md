@@ -51,7 +51,8 @@ event needs its dog at the first commit.
   eras or gaps in its era numbers. Warn the administrator and preserve the
   stored numbering without inserting missing eras or renumbering existing ones.
   New results still require consecutive eras starting at 1.
-- **Create:** Offer “Koko kauden koe” on `/admin/trials/new`. Keep event fields
+- **Create:** Both ordinary and season-long events require the first result
+  at creation. Offer “Koko kauden koe” on `/admin/trials/new`. Keep event fields
   in the form while entering the result. Reuse the result editor and have the
   server resolve the rule window from the date for display and again on save.
   Submit both parts through one authorized Server Action. Reject duplicate

@@ -78,7 +78,8 @@ export function parseAdminTrialEventWriteInput(
     (sklKoeId !== null &&
       (!Number.isInteger(sklKoeId) ||
         !Number.isFinite(sklKoeId) ||
-        sklKoeId < 1))
+        sklKoeId < 1 ||
+        sklKoeId > 2_147_483_647))
   ) {
     return {
       ok: false,

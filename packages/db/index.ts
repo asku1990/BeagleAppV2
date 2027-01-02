@@ -206,6 +206,8 @@ export {
   getAdminTrialEventDetailsDb,
   searchAdminTrialsDb,
   createAdminTrialEventWriteDb,
+  findAdminTrialBySklIdDb,
+  createAdminTrialWithEntryDb,
   createAdminTrialEntryWriteDb,
   deleteAdminTrialEventWriteDb,
   deleteAdminTrialEntryWriteDb,

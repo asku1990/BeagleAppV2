@@ -20,6 +20,8 @@ export type {
 } from "./admin-trial-event-details";
 export type {
   CreateAdminTrialEventRequest,
+  PrepareAdminTrialRequest,
+  CreateAdminTrialWithEntryRequest,
   CreateAdminTrialEventResponse,
 } from "./create-admin-trial-event";
 export type {
